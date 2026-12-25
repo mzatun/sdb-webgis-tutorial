@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4.2 PostGIS 简介：geometry 度 vs geography 千米 · 3D 手账原理动画</title>
+  <script src="../assets/tailwind-3.4.17.js"></script>
+  <style>
+    :root {
+      --paper-bg: #FBF6EC;
+      --paper-card: #FFFDF8;
+      --desk-bg: #EAE0CF;
+      --ink: #3B281B;
+      --ink-soft: #6B4E3B;
+      --accent: #C25943;
+      --accent-soft: #FCEAD9;
+      --line-soft: #DFD2BE;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image:
+        radial-gradient(rgba(123, 75, 42, 0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #EFE6D5 0%, #E4D7C1 100%);
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "Kaiti SC", "PingFang SC", "Microsoft YaHei", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-hand { font-family: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif; }
+    .font-script { font-family: "Caveat", "Georgia", cursive; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .journal-sheet {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(110, 82, 58, 0.17) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 2px solid #D8C7AE;
+      box-shadow: 0 14px 36px rgba(59, 40, 27, 0.12), 0 2px 6px rgba(59, 40, 27, 0.08), inset 0 0 40px rgba(215, 193, 160, 0.24);
+      position: relative;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+    .sketch-box {
+      background: var(--paper-card);
+      border: 1.8px solid var(--ink);
+      border-radius: 14px 18px 15px 17px / 16px 14px 18px 15px;
+      box-shadow: 3px 3px 0px rgba(59, 40, 27, 0.12);
+    }
+    .sketch-box-soft {
+      background: #FDF9F0;
+      border: 1.5px dashed #B99F82;
+      border-radius: 12px 14px 12px 15px;
+    }
+    .washi-tape {
+      position: absolute; height: 20px; width: 88px; opacity: 0.82; pointer-events: none; z-index: 10;
+      box-shadow: 0 1px 3px rgba(59, 40, 27, 0.1);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 25%, 96% 52%, 100% 78%, 97% 100%, 2% 98%, 0% 72%, 4% 48%, 0% 22%);
+    }
+    .washi-sage { background: repeating-linear-gradient(45deg, rgba(126,154,116,.72), rgba(126,154,116,.72) 6px, rgba(154,180,144,.78) 6px, rgba(154,180,144,.78) 12px); }
+    .washi-amber { background: repeating-linear-gradient(-45deg, rgba(217,155,92,.65), rgba(217,155,92,.65) 7px, rgba(232,182,127,.72) 7px, rgba(232,182,127,.72) 14px); }
+    .washi-terra { background: repeating-linear-gradient(45deg, rgba(198,102,82,.62), rgba(198,102,82,.62) 6px, rgba(214,128,109,.70) 6px, rgba(214,128,109,.70) 12px); }
+    .washi-slate { background: repeating-linear-gradient(-45deg, rgba(74,114,130,.58), rgba(74,114,130,.58) 6px, rgba(105,145,161,.65) 6px, rgba(105,145,161,.65) 12px); }
+
+    .notebook-rings { display: none; }
+    @media (min-width: 1024px) {
+      .notebook-rings {
+        display: flex; flex-direction: column; justify-content: space-evenly;
+        position: absolute; left: -13px; top: 28px; bottom: 28px; width: 24px; pointer-events: none; z-index: 20;
+      }
+      .ring-item {
+        width: 24px; height: 11px; border-radius: 999px; border: 2.2px solid #5B4331;
+        background: linear-gradient(90deg, #9A7D63 0%, #D9C4AA 45%, #6A4F3B 100%);
+        box-shadow: 0 2px 3px rgba(59, 40, 27, 0.25);
+      }
+    }
+    .step-tab {
+      transition: all 0.2s ease; border: 1.6px solid #CDBBA2; background: #F7EFE0; color: #6B4E3B; cursor: pointer;
+    }
+    .step-tab:hover { border-color: var(--ink); background: #FFF9EE; transform: translateY(-1px); }
+    .step-tab.active {
+      background: #FFFDF8; border: 2px solid var(--ink); color: var(--ink);
+      box-shadow: 2.5px 2.5px 0 rgba(59, 40, 27, 0.16); transform: translateY(-1px);
+    }
+    .sketch-btn {
+      border: 1.8px solid var(--ink); background: #FFFDF8; color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(59, 40, 27, 0.16); transition: all 0.15s ease; cursor: pointer; text-decoration: none;
+    }
+    .sketch-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(59, 40, 27, 0.2); background: #FFF7E8; }
+    .sketch-btn.primary { background: #3B281B; color: #FFFDF8; }
+    .sketch-btn.primary:hover:not(:disabled) { background: #523928; }
+    .sketch-btn.active-pill { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+
+    input[type="range"].journal-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      border-radius: 999px; background: #E8DBC5; border: 1.4px solid #8A6F56; outline: none;
+    }
+    input[type="range"].journal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #3B281B; cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 rgba(59, 40, 27, 0.25);
+    }
+    .canvas-stage {
+      background: radial-gradient(circle at 50% 35%, rgba(255, 253, 248, 0.96) 0%, rgba(247, 239, 224, 0.92) 72%, rgba(238, 227, 208, 0.88) 100%);
+      border: 1.5px solid #D2C0A6; border-radius: 12px; position: relative; overflow: hidden;
+      cursor: grab; user-select: none; touch-action: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+    .formula-block {
+      font-family: "Times New Roman", "Noto Serif SC", serif;
+      background: #FBF5E8; border: 1.4px solid #D7C5AC; border-radius: 10px; padding: 10px 12px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .journal-sheet { box-shadow: none !important; border: 1px solid #ccc !important; }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-6">
+  <main class="journal-sheet rounded-[22px] p-4 sm:p-6 lg:pl-10 lg:pr-7">
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#D6C4AA]">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl border-2 border-[#3B281B] flex items-center justify-center shadow-[2px_2px_0_rgba(59,40,27,0.18)] shrink-0" style="background: var(--accent-soft);">
+          <span class="font-hand text-lg font-bold" style="color: var(--accent);">4.2</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-baseline gap-2">
+            <h1 class="font-hand text-2xl sm:text-3xl tracking-wide text-[#3B281B]">PostGIS 简介：geometry 度 vs geography 千米</h1>
+            <span class="font-script text-lg sm:text-xl font-bold" style="color: var(--accent);">Planar Geometry vs Spherical Geography (大纲 4.2)</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#6B4E3B] mt-0.5">同一对城市经纬度 × 平面直线(度) vs 3D 球面大圆弧(千米) 直观对比</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <a href="全册导航.html" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">← 全册导航</a>
+        <button id="btnAutoPlay" class="sketch-btn active-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">自动连播：开</button>
+        <button id="btnReplay" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">↺ 重播流程</button>
+      </div>
+    </header>
+
+    <!-- 5 Step Tabs -->
+    <nav id="stepNav" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-4" aria-label="原理步骤导航"></nav>
+
+    <!-- Main 2-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="sketch-box p-3.5 sm:p-4 relative">
+          <div class="washi-tape washi-terra -top-2.5 left-1/2 -translate-x-1/2 -rotate-1"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-[#FFFDF8]" style="background: var(--accent);">STEP 01</span>
+              <h2 id="stageTitle" class="font-hand text-lg sm:text-xl text-[#3B281B]"></h2>
+            </div>
+            <div id="stageTelemetry" class="mono text-xs px-2.5 py-1 rounded-lg bg-[#EDF4F7] border border-[#B5CDD7] text-[#355A68]"></div>
+          </div>
+
+          <div id="canvasWrap" class="canvas-stage w-full h-[380px] sm:h-[420px]">
+            <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-2.5 left-3 text-[11px] text-[#6B4E3B] bg-[#FFFDF8]/85 px-2.5 py-1 rounded-lg border border-[#D8C7AE] pointer-events-none">
+              🖱️ 拖拽旋转 3D 沙盘 · 滚轮缩放
+            </div>
+            <button id="btnResetCam" class="absolute bottom-2.5 right-3 text-[11px] px-2.5 py-1 rounded-lg bg-[#FFFDF8]/90 border border-[#8A6F56] text-[#3B281B] hover:bg-[#FCEAD9] cursor-pointer">
+              重置视角
+            </button>
+          </div>
+
+          <div class="mt-3">
+            <div id="timelineLabels" class="flex items-center justify-between text-[11px] text-[#6B4E3B] mb-1 px-0.5"></div>
+            <div id="progressTrack" class="h-2.5 w-full rounded-full bg-[#EFE5D3] border border-[#B99F82] overflow-hidden cursor-pointer relative">
+              <div id="progressFill" class="h-full transition-[width] duration-75" style="width: 10%; background: linear-gradient(90deg, var(--accent), #C97D3D, #6E8F64);"></div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div class="flex items-center gap-2">
+              <button id="btnPrev" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">‹ 上一步</button>
+              <button id="btnPlayPause" class="sketch-btn primary px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">⏸ 暂停演示</button>
+              <button id="btnNext" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">下一步 ›</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[#6B4E3B]">视角：</span>
+              <button class="sketch-btn active-pill px-2.5 py-1 rounded-lg view-btn" data-view="iso">立体等轴</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="top">俯视平面</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="side">侧视剖面</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Left: Concrete Comparison / Status Cards -->
+        <div class="sketch-box p-4 relative">
+          <div class="washi-tape washi-slate -top-2.5 left-8 rotate-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 id="ledgerTitle" class="font-hand text-lg text-[#3B281B]">实时结构状态对照卡</h3>
+            <span id="ledgerBadge" class="mono text-xs px-2 py-0.5 rounded bg-[#FAF1E2] border border-[#D4BD9C] text-[#8C4D27]"></span>
+          </div>
+          <div id="ledgerGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Right 5 cols -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Principle Card -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-amber -top-2.5 right-8 rotate-2"></div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 id="cardTitle" class="font-hand text-xl text-[#3B281B]"></h3>
+            <span id="cardTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border" style="background: var(--accent-soft); color: var(--accent); border-color: var(--accent);"></span>
+          </div>
+          <p id="cardIntro" class="text-sm leading-relaxed text-[#4E3829] mb-3"></p>
+          <ul id="cardBullets" class="space-y-1.5 text-xs sm:text-[13px] text-[#5B4231] list-none p-0 m-0"></ul>
+          <div id="cardTip" class="mt-3 p-2.5 sketch-box-soft text-xs text-[#6B4E3B] leading-relaxed"></div>
+        </div>
+
+        <!-- Interactive Lab & Classroom Quiz -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-sage -top-2.5 left-10 -rotate-2"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-hand text-xl text-[#3B281B]">交互参数实验台</h3>
+            <span class="mono text-[11px] text-[#6B4E3B]">球面大圆 vs 平面距离演算</span>
+          </div>
+
+          <!-- Slider -->
+          <div class="mb-3.5">
+            <div class="flex justify-between items-baseline text-xs sm:text-sm mb-1">
+              <span id="sliderLabel" class="font-semibold text-[#3B281B]"></span>
+              <span id="sliderVal" class="mono font-bold text-base" style="color: var(--accent);"></span>
+            </div>
+            <input id="slParam" type="range" class="journal-slider" />
+            <div id="sliderHints" class="flex justify-between text-[11px] text-[#7D634E] mt-1"></div>
+          </div>
+
+          <!-- Mode Buttons -->
+          <div class="mb-3.5">
+            <div id="modePrompt" class="text-xs font-semibold text-[#3B281B] mb-1.5"></div>
+            <div id="modeBtns" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Classroom Prediction Quiz -->
+          <div class="p-2.5 rounded-xl bg-[#FAF4E8] border border-dashed border-[#C7B296]">
+            <div id="quizQ" class="text-xs font-bold text-[#3B281B] mb-1.5"></div>
+            <div id="quizOpts" class="flex flex-wrap items-center gap-2"></div>
+            <div id="quizFeedback" class="text-xs text-[#6B4E3B] mt-1.5">点击选项检验你的直觉</div>
+          </div>
+        </div>
+
+        <!-- Live Math / Quantitative Formula Block -->
+        <div class="sketch-box p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="font-hand text-xl text-[#3B281B]">原理演算与定量指标</h3>
+            <span class="mono text-[11px] text-[#4A7282]">实时同步参数</span>
+          </div>
+          <div id="kpiGrid" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
+          <div id="formulaBox" class="formula-block text-xs sm:text-[13px] space-y-1.5 text-[#3B281B]"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (function() {
+    const CONFIG = {"steps": [{"short": "经纬陷阱", "sub": "算出来怎么是度？", "stageTitle": "新手经典翻车：`ST_Distance` 算北京到纽约，结果竟是 158？！", "cardTitle": "01 为什么算出的距离不是米？", "tag": "常见误区", "intro": "把经纬度存进 `geometry(Point, 4326)` 后直接算距离，PostGIS 会把经纬度当成笛卡尔平面 (x, y) 算欧氏距离，单位是“度”而不是“米”！", "bullets": ["• <b>geometry (平面)</b>：把地球摊平当纸算，速度快、函数多，但经纬度下单位是度！", "• <b>geography (球面)</b>：把地球当椭球算大圆弧，直接返回精确的“米”！"], "tip": "💡 观察 3D 沙盘：左侧平面把经纬网画成方格直线，右侧 3D 地球沿球面大圆弯曲！"}, {"short": "平面Geometry", "sub": "笛卡尔欧氏直线", "stageTitle": "geometry 类型：在摊平的纸面上算 √(Δλ²+Δφ²)", "cardTitle": "02 geometry：速度快、必须配投影", "tag": "平面模型", "intro": "在局部城市范围（如单城规划）使用投影坐标系（如高斯-克吕格/UTM，单位米）时，`geometry` 既精确又飞快，支持几乎全部 PostGIS 函数。", "bullets": ["• <b>正确用法</b>：先投影到米制平面坐标系（如 EPSG:4547），再算距离面积。", "• <b>错误用法</b>：直接拿 4326 经纬度用 geometry 算缓冲 `ST_Buffer(pt, 500)`（变成 500 度！）。"], "tip": "💡 拖动“所在纬度 φ”滑块，观察高纬度下平面经度差与真实千米距离的巨大偏差！"}, {"short": "球面Geography", "sub": "椭球大圆弧米制", "stageTitle": "geography 类型：直接沿 3D 地球表面量测大圆弧（单位：米）", "cardTitle": "03 geography：跨洲远距离无脑精确", "tag": "球面模型", "intro": "对于全球航线、跨省物流、手机 GPS 经纬度测距，使用 `geography` 类型，PostGIS 自动在 WGS84 椭球面上求测地线距离，直接返回精确米数！", "bullets": ["• <b>零投影烦恼</b>：跨越多个投影带也不会变形。", "• <b>性能代价</b>：球面三角运算比平面慢 5~10 倍，支持函数较少。"], "tip": "💡 看右侧 3D 地球上金色拱起的大圆航线：它才是球面上真正的两点最短路径！"}, {"short": "纬度偏差", "sub": "赤道111km vs 高纬55km", "stageTitle": "同样跨越 10° 经度：赤道长 1113 km，北纬 60° 仅长 557 km！", "cardTitle": "04 为什么“度”不能直接乘 111km？", "tag": "定量揭秘", "intro": "经线在两极汇聚，1° 经度对应的真实地面长度随纬度按 cos(φ) 急剧缩短！拿平面 geometry 的“度”粗暴估算，高纬度误差高达 100%！", "bullets": ["• <b>赤道 (0°)</b>：10° 经度 = 1113.2 km。", "• <b>北京 (40°)</b>：10° 经度 = 852.8 km。", "• <b>北纬 60°</b>：10° 经度 = 556.6 km（缩短一半！）。"], "tip": "💡 拖动纬度滑块从 0° 拉到 60°，亲眼看球面弧长实时减半，而平面“度”却纹丝不动！"}, {"short": "工程口诀", "sub": "小范围投影·大范围球面", "stageTitle": "一句话记住 PostGIS 选型：局部米制 geometry，全球跨带 geography", "cardTitle": "05 最佳实践指南", "tag": "选型总结", "intro": "单城市高精度工程用投影 `geometry`；全国/全球 GPS 经纬度距离计算用 `geography`（或按需临时强转 `geom::geography`）。", "bullets": ["• <b>临时强转技巧</b>：`ST_Distance(a::geography, b::geography)` 兼顾存储与精确测距。", "• <b>面积同理</b>：`ST_Area(poly::geography)` 直接返回平方米！"], "tip": "💡 切换右侧 3 个典型纬度城市，核对平面度与球面千米的数值反差！"}], "slider": {"label": "测试两点所在纬度 φ（均跨 10° 经度）", "min": 0, "max": 75, "step": 5, "init": 40, "hints": ["0° 赤道", "40° 北京", "75° 极圈附近"]}, "modePrompt": "快速跳转典型地理场景：", "modes": [{"title": "赤道 (0°)", "sub": "10°≈1113 km", "val": 0}, {"title": "北京 (40°N)", "sub": "10°≈853 km", "val": 40}, {"title": "北欧 (60°N)", "sub": "10°≈557 km", "val": 60}], "quiz": {"q": "在 PostGIS 中，对两个 EPSG:4326 经纬度点执行 `ST_Distance(a::geography, b::geography)` 返回的单位是？", "options": ["度（Degrees）", "米（Meters）", "像素（Pixels）"], "answer": 1, "explain": "geography 类型在 WGS84 椭球面上计算测地线距离，默认返回单位为精确的米（Meters）。"}};
+
+    // ============================================================
+    // Zero-WebGL INK3D Canvas 2D Software 3D Engine
+    // ============================================================
+    class Ink3D {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.yaw = -0.62;
+        this.pitch = 0.58;
+        this.zoom = 1.02;
+        this.items = [];
+      }
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.clientWidth || 640;
+        const h = this.canvas.clientHeight || 400;
+        if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+          this.canvas.width = Math.round(w * dpr);
+          this.canvas.height = Math.round(h * dpr);
+        }
+        this.w = w; this.h = h;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      project(x, y, z) {
+        const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+        const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+        const rz = z - 0.35;
+        const py = ry * cp - rz * sp;
+        const pz = ry * sp + rz * cp;
+        const dist = 4.8;
+        const persp = dist / (dist + py);
+        const scale = Math.min(this.w, this.h) * 0.43 * this.zoom * persp;
+        return { sx: this.w * 0.5 + rx * scale, sy: this.h * 0.56 - pz * scale, depth: py, scale };
+      }
+      clear() { this.items.length = 0; this.ctx.clearRect(0, 0, this.w, this.h); }
+      poly(pts, opts = {}) {
+        const proj = pts.map(p => this.project(p[0], p[1], p[2]));
+        const depth = proj.reduce((s, p) => s + p.depth, 0) / proj.length + (opts.bias || 0);
+        this.items.push({ kind: 'poly', proj, depth, opts });
+      }
+      line(a, b, opts = {}) {
+        const pa = this.project(a[0], a[1], a[2]), pb = this.project(b[0], b[1], b[2]);
+        this.items.push({ kind: 'line', pa, pb, depth: (pa.depth + pb.depth) * 0.5 + (opts.bias || 0), opts });
+      }
+      dot(p, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'dot', pp, depth: pp.depth + (opts.bias || 0), opts });
+      }
+      text(p, str, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'text', pp, str, depth: pp.depth + (opts.bias || -0.25), opts });
+      }
+      box(cx, cy, z0, sx, sy, sz, colors = {}) {
+        const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z1 = z0 + sz;
+        const stroke = colors.stroke || '#3B281B';
+        const lw = colors.lw || 1.0;
+        const bias = colors.bias || 0;
+        this.poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], { fill: colors.top || '#E9C49A', stroke, lw, bias });
+        if (sz > 0.01) {
+          this.poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+          this.poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+        }
+      }
+      ring(cx, cy, z, r, segs, opts = {}) {
+        const pts = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]);
+        }
+        this.poly(pts, opts);
+      }
+      slab() {
+        this.poly([[-1.02,-1.02,-0.07],[1.02,-1.02,-0.07],[1.02,1.02,-0.07],[-1.02,1.02,-0.07]], { fill: '#E5D6BE', stroke: '#8E7358', lw: 1.4, bias: 0.5 });
+        this.poly([[-0.96,-0.96,0],[0.96,-0.96,0],[0.96,0.96,0],[-0.96,0.96,0]], { fill: '#FBF5E8', stroke: '#3B281B', lw: 1.6, bias: 0.45 });
+      }
+      flush() {
+        this.items.sort((a, b) => b.depth - a.depth);
+        const ctx = this.ctx;
+        for (const it of this.items) {
+          if (it.kind === 'poly') {
+            const { proj, opts } = it;
+            ctx.beginPath();
+            proj.forEach((p, idx) => idx ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy));
+            ctx.closePath();
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) {
+              ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.2;
+              if (opts.dash) ctx.setLineDash(opts.dash);
+              ctx.stroke();
+              if (opts.dash) ctx.setLineDash([]);
+            }
+          } else if (it.kind === 'line') {
+            const { pa, pb, opts } = it;
+            ctx.beginPath();
+            ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
+            ctx.strokeStyle = opts.stroke || '#3B281B'; ctx.lineWidth = opts.lw || 1.5; ctx.lineCap = 'round';
+            if (opts.dash) ctx.setLineDash(opts.dash);
+            ctx.stroke();
+            if (opts.dash) ctx.setLineDash([]);
+          } else if (it.kind === 'dot') {
+            const { pp, opts } = it;
+            ctx.beginPath();
+            ctx.arc(pp.sx, pp.sy, opts.r || 4.8, 0, Math.PI * 2);
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.5; ctx.stroke(); }
+          } else if (it.kind === 'text') {
+            const { pp, str, opts } = it;
+            ctx.font = opts.font || '600 10.5px "Noto Serif SC", sans-serif';
+            const align = opts.anchor === 'middle' ? 'center' : (opts.anchor || 'center');
+            ctx.textAlign = align;
+            ctx.textBaseline = 'middle';
+            if (opts.bg) {
+              const m = ctx.measureText(str);
+              const pw = m.width + 10, ph = 18;
+              const bx = align === 'center' ? pp.sx - pw / 2 : (align === 'left' ? pp.sx - 4 : pp.sx - pw + 4);
+              ctx.fillStyle = opts.bg;
+              ctx.beginPath(); ctx.roundRect(bx, pp.sy - ph / 2, pw, ph, 5); ctx.fill();
+              if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1.1; ctx.stroke(); }
+            }
+            ctx.fillStyle = opts.color || '#3B281B';
+            ctx.fillText(str, pp.sx, pp.sy);
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // Chapter-Specific 3D Scene & Quantitative Evaluator
+    // ============================================================
+    
+    function computeMetrics(st) {
+      const lat = st.param;
+      const dLon = 10;
+      const kmTrue = (dLon * 111.32 * Math.cos(lat * Math.PI / 180));
+      const kmWrong = dLon * 111.32;
+      const errPct = lat === 0 ? 0 : Math.round((kmWrong - kmTrue) / kmTrue * 100);
+      return {
+        telemetry: `纬度 ${lat}°N · 平面 10.0° vs 球面 ${kmTrue.toFixed(1)} km`,
+        sliderText: `北纬 ${lat}°`,
+        ledgerBadge: `若按111km硬算误差 +${errPct}%`,
+        kpis: [
+          {label:'geometry 平面值', val:'10.00 °', bg:'#FDF2EF', bd:'#E2A898', col:'#C25943'},
+          {label:'geography 球面值', val:`${kmTrue.toFixed(1)} km`, bg:'#EFF5EC', bd:'#C7D9C0', col:'#2D5A27'},
+          {label:'平面硬算高估误差', val:`+${errPct}%`, bg:'#FAF3E6', bd:'#E0CEB4', col:'#9E6B24'}
+        ],
+        formulas: [
+          `<b>1. 平面 geometry：</b><span class="mono">Δ = √((λ₂-λ₁)² + (φ₂-φ₁)²) = 10.00°</span>（无视地球曲率）。`,
+          `<b>2. 球面 geography：</b><span class="mono">D = 10° × 111.32 × cos(${lat}°) = <b>${kmTrue.toFixed(1)} km</b></span>`,
+          '<b>3. 实用 SQL：</b><span class="mono text-[#2D5A27]">SELECT ST_Distance(p1::geography, p2::geography);</span>'
+        ],
+        cards: [
+          {title:'geometry (4326)', tag:'单位:度', val:'10.00 °', desc:'把经纬度当平面直角坐标算，跨纬度距离严重失真。', status:'no'},
+          {title:'geography (椭球)', tag:'单位:米', val:`${(kmTrue*1000).toFixed(0)} m`, desc:'沿地球椭球表面计算大圆弧，任何纬度均精确。', status:'win'},
+          {title:'适用场景口诀', tag:'最佳实践', val:'小平大球', desc:'单城分析用米制投影 geometry，跨省全球用 geography。', status:'win'}
+        ]
+      };
+    }
+    function renderScene(E, st, now) {
+      E.slab();
+      const lat = st.param;
+      const rad = lat * Math.PI / 180;
+      const cosL = Math.cos(rad);
+
+      // Left: Flat Planar Grid (Geometry)
+      E.poly([[-0.88,-0.55,0.03],[-0.08,-0.55,0.03],[-0.08,0.55,0.03],[-0.88,0.55,0.03]], {fill:'#FAF3E6', stroke:'#C25943', lw:1.8});
+      for (let i=1;i<4;i++) {
+        E.line([-0.88+i*0.2,-0.55,0.035],[-0.88+i*0.2,0.55,0.035], {stroke:'rgba(194,89,67,0.25)', lw:1});
+        E.line([-0.88,-0.55+i*0.275,0.035],[-0.08,-0.55+i*0.275,0.035], {stroke:'rgba(194,89,67,0.25)', lw:1});
+      }
+      const py = -0.35 + (lat / 75) * 0.72;
+      E.line([-0.74, py, 0.06], [-0.22, py, 0.06], {stroke:'#C25943', lw:3.5});
+      E.dot([-0.74, py, 0.07], {r:5, fill:'#C25943', stroke:'#FFFDF8'});
+      E.dot([-0.22, py, 0.07], {r:5, fill:'#C25943', stroke:'#FFFDF8'});
+      E.text([-0.48, py+0.14, 0.12], '平面: 恒为 10°', {bg:'#C25943', color:'#FFFDF8'});
+      E.text([-0.48, -0.68, 0.06], 'geometry (摊平经纬网)', {color:'#A23824', font:'bold 10px "Noto Serif SC"'});
+
+      // Right: 3D Hemisphere (Geography)
+      const cx = 0.48, cy = 0.0, R = 0.44;
+      for (let l = 0; l <= 75; l += 25) {
+        const lr = l * Math.PI / 180;
+        E.ring(cx, cy, 0.04 + Math.sin(lr)*R, Math.cos(lr)*R, 28, {fill:null, stroke:'rgba(74,114,130,0.35)', lw:1.1});
+      }
+      // Highlighted latitude ring
+      const zLat = 0.04 + Math.sin(rad) * R;
+      const rLat = Math.max(0.06, cosL * R);
+      E.ring(cx, cy, zLat, rLat, 28, {fill:'rgba(110,143,100,0.16)', stroke:'#2D5A27', lw:2.2});
+      // Arc representing 10 deg scaled visually
+      const a0 = -0.65, a1 = 0.65;
+      const pA = [cx + Math.cos(a0)*rLat, cy + Math.sin(a0)*rLat, zLat];
+      const pB = [cx + Math.cos(a1)*rLat, cy + Math.sin(a1)*rLat, zLat];
+      E.line(pA, pB, {stroke:'#2D5A27', lw:3.8});
+      E.dot(pA, {r:5.5, fill:'#FFD166', stroke:'#2D5A27', lw:1.8});
+      E.dot(pB, {r:5.5, fill:'#FFD166', stroke:'#2D5A27', lw:1.8});
+      E.text([cx, cy, zLat+0.16], `球面: ${(1113.2*cosL).toFixed(0)} km`, {bg:'#2D5A27', color:'#FFFDF8'});
+      E.text([cx, -0.68, 0.06], 'geography (3D 球面)', {color:'#2D5A27', font:'bold 10px "Noto Serif SC"'});
+    }
+    
+
+    // ============================================================
+    // State, UI Sync & Event Loop
+    // ============================================================
+    const state = {
+      step: 0,
+      stepTime: 0,
+      playing: true,
+      autoContinue: true,
+      param: CONFIG.slider.init,
+      mode: 0,
+      targetYaw: -0.62,
+      targetPitch: 0.58
+    };
+
+    const canvas = document.getElementById('sceneCanvas');
+    const engine = new Ink3D(canvas);
+
+    // Build Step Tabs & Timeline Labels
+    const navEl = document.getElementById('stepNav');
+    const tlEl = document.getElementById('timelineLabels');
+    CONFIG.steps.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5' + (idx === 0 ? ' active' : '');
+      btn.dataset.step = idx;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0">${idx+1}</span>
+        <div class="min-w-0"><div class="font-hand text-base leading-tight truncate">${s.short}</div>
+        <div class="text-[11px] opacity-75 truncate">${s.sub}</div></div>`;
+      btn.addEventListener('click', () => setStep(idx));
+      navEl.appendChild(btn);
+
+      const sp = document.createElement('span');
+      sp.textContent = `0${idx+1} ${s.short}`;
+      tlEl.appendChild(sp);
+    });
+
+    // Build Slider
+    const sl = document.getElementById('slParam');
+    sl.min = CONFIG.slider.min; sl.max = CONFIG.slider.max; sl.step = CONFIG.slider.step; sl.value = CONFIG.slider.init;
+    document.getElementById('sliderLabel').textContent = CONFIG.slider.label;
+    document.getElementById('sliderHints').innerHTML = CONFIG.slider.hints.map(h => `<span>${h}</span>`).join('');
+    sl.addEventListener('input', (e) => { state.param = Number(e.target.value); syncUI(); });
+
+    // Build Mode Buttons
+    document.getElementById('modePrompt').textContent = CONFIG.modePrompt;
+    const modeBox = document.getElementById('modeBtns');
+    CONFIG.modes.forEach((m, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2 py-1.5 rounded-xl text-left mode-btn' + (idx === 0 ? ' active-pill' : '');
+      b.innerHTML = `<div class="font-bold text-xs">${m.title}</div><div class="text-[10px] opacity-80">${m.sub}</div>`;
+      b.addEventListener('click', () => {
+        state.mode = idx;
+        if (typeof m.val === 'number') { state.param = m.val; sl.value = m.val; }
+        document.querySelectorAll('.mode-btn').forEach((x, i) => x.classList.toggle('active-pill', i === idx));
+        syncUI();
+      });
+      modeBox.appendChild(b);
+    });
+
+    // Build Quiz
+    document.getElementById('quizQ').textContent = '📝 课堂先猜：' + CONFIG.quiz.q;
+    const qBox = document.getElementById('quizOpts');
+    CONFIG.quiz.options.forEach((opt, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt';
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.quiz-opt').forEach(x => x.classList.toggle('active-pill', x === b));
+        const fb = document.getElementById('quizFeedback');
+        if (idx === CONFIG.quiz.answer) {
+          fb.innerHTML = `<b class="text-[#2D5A27]">✓ 猜对了！</b>${CONFIG.quiz.explain}`;
+        } else {
+          fb.innerHTML = `<b class="text-[#B83B28]">✗ 再看 3D 演示：</b>${CONFIG.quiz.explain}`;
+        }
+      });
+      qBox.appendChild(b);
+    });
+
+    function syncUI() {
+      const st = CONFIG.steps[state.step];
+      const metrics = computeMetrics(state);
+
+      document.getElementById('stageBadge').textContent = `STEP 0${state.step + 1}`;
+      document.getElementById('stageTitle').textContent = st.stageTitle;
+      document.getElementById('stageTelemetry').textContent = metrics.telemetry;
+
+      document.getElementById('cardTitle').textContent = st.cardTitle;
+      document.getElementById('cardTag').textContent = st.tag;
+      document.getElementById('cardIntro').textContent = st.intro;
+      document.getElementById('cardBullets').innerHTML = st.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('cardTip').textContent = st.tip;
+
+      document.getElementById('sliderVal').textContent = metrics.sliderText;
+      document.getElementById('ledgerBadge').textContent = metrics.ledgerBadge;
+
+      document.getElementById('kpiGrid').innerHTML = metrics.kpis.map(k => `
+        <div class="p-2 rounded-xl border" style="background:${k.bg};border-color:${k.bd};">
+          <div class="text-[11px] text-[#6B4E3B]">${k.label}</div>
+          <div class="mono text-base font-bold" style="color:${k.col};">${k.val}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('formulaBox').innerHTML = metrics.formulas.map(f => `<div>${f}</div>`).join('');
+
+      document.getElementById('ledgerGrid').innerHTML = metrics.cards.map(c => {
+        const hi = c.status === 'win';
+        const no = c.status === 'no';
+        const cls = hi ? 'bg-[#EEF6EC] border-[#537A4B]' : (no ? 'bg-[#FDF2EF] border-[#D99B8C]' : 'bg-[#FAF6EC] border-[#DFD2BE]');
+        const tcls = hi ? 'bg-[#537A4B] text-[#FFFDF8]' : (no ? 'bg-[#FCE3DC] text-[#A23824]' : 'bg-[#EFE5D3] text-[#6B4E3B]');
+        return `<div class="p-2.5 rounded-xl border ${cls}">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="font-bold text-[#3B281B]">${c.title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${tcls}">${c.tag}</span>
+          </div>
+          <div class="mono text-sm font-bold text-[#355A68] mb-1">${c.val}</div>
+          <div class="text-[11px] text-[#5B4231] leading-snug">${c.desc}</div>
+        </div>`;
+      }).join('');
+
+      document.querySelectorAll('.step-tab').forEach((btn, idx) => {
+        const active = idx === state.step;
+        btn.classList.toggle('active', active);
+        const dot = btn.querySelector('span');
+        dot.style.background = active ? 'var(--accent)' : '#E8DAC5';
+        dot.style.color = active ? '#FFFDF8' : '#6B4E3B';
+      });
+    }
+
+    function setStep(idx) {
+      state.step = Math.max(0, Math.min(CONFIG.steps.length - 1, idx));
+      state.stepTime = 0;
+      syncUI();
+    }
+
+    document.getElementById('btnPrev').addEventListener('click', () => setStep(state.step - 1));
+    document.getElementById('btnNext').addEventListener('click', () => setStep(state.step + 1));
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? '⏸ 暂停演示' : '▶ 继续演示';
+    });
+    document.getElementById('btnAutoPlay').addEventListener('click', (e) => {
+      state.autoContinue = !state.autoContinue;
+      e.currentTarget.textContent = `自动连播：${state.autoContinue ? '开' : '关'}`;
+      e.currentTarget.classList.toggle('active-pill', state.autoContinue);
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      state.playing = true;
+      document.getElementById('btnPlayPause').textContent = '⏸ 暂停演示';
+      setStep(0);
+    });
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b === btn));
+        const v = btn.dataset.view;
+        if (v === 'top') { state.targetYaw = 0; state.targetPitch = 1.48; }
+        else if (v === 'side') { state.targetYaw = -0.18; state.targetPitch = 0.24; }
+        else { state.targetYaw = -0.62; state.targetPitch = 0.58; }
+      });
+    });
+
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      state.targetYaw = -0.62; state.targetPitch = 0.58; engine.zoom = 1.02;
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b.dataset.view === 'iso'));
+    });
+
+    document.getElementById('progressTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+      const idx = Math.floor(ratio * CONFIG.steps.length);
+      state.step = idx;
+      state.stepTime = (ratio * CONFIG.steps.length - idx) * 5.5;
+      syncUI();
+    });
+
+    let dragging = false, lx = 0, ly = 0;
+    const wrap = document.getElementById('canvasWrap');
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      state.targetYaw += dx * 0.008;
+      state.targetPitch = Math.max(0.16, Math.min(1.50, state.targetPitch + dy * 0.007));
+    });
+    wrap.addEventListener('pointerup', () => dragging = false);
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      engine.zoom = Math.max(0.68, Math.min(1.55, engine.zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (state.playing) {
+        state.stepTime += dt;
+        if (state.stepTime >= 5.5) {
+          if (state.autoContinue && state.step < CONFIG.steps.length - 1) setStep(state.step + 1);
+          else state.stepTime = 5.5;
+        }
+      }
+      const overall = (state.step + Math.min(1, state.stepTime / 5.5)) / CONFIG.steps.length;
+      document.getElementById('progressFill').style.width = `${(overall * 100).toFixed(1)}%`;
+
+      engine.resize();
+      engine.clear();
+      engine.yaw += (state.targetYaw - engine.yaw) * 0.08;
+      engine.pitch += (state.targetPitch - engine.pitch) * 0.08;
+      renderScene(engine, state, now);
+      engine.flush();
+      requestAnimationFrame(tick);
+    }
+
+    syncUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

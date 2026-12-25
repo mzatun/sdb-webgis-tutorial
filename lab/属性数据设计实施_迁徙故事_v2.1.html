@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>属性数据设计与实施 v2.1 · 客家迁徙长卷数据治理与史料建模说明书</title>
+<meta name="author" content="钟广锐 · 嘉应学院 测绘与地理信息（双师型）">
+<meta name="description" content="空间数据库属性侧设计实施说明：以客家五次迁徙的故事内容为对象，给出现象建模、数据字典、故事语料、DDL 实现、全文检索、JSONB、富化视图、质量治理与地图融合。">
+<style>
+:root{
+  --ink:#2c2820; --ink-soft:#4f483b; --muted:#8b826b;
+  --paper:#f4efe2; --card:#fbf8f0; --line:#e2d9c3; --line2:#cabf9f;
+  --zhu:#9c2f1b;      /* 主强调 · 朱砂 */
+  --gold:#a9791f;     /* 鎏金 */
+  --indigo:#2c567a;   /* 靛 */
+  --jade:#2e6b52;     /* 竹青 */
+  --violet:#6b4a8c;
+  --code-bg:#211d15; --code-fg:#f0e9d8; --k:#f0a868; --s:#a3c98a; --n:#e0c060; --c:#9b8f74; --fn:#8ec6e8; --t:#e6b673;
+  --shadow:0 1px 2px rgba(60,48,24,.06),0 14px 34px -14px rgba(60,48,24,.24);
+  --sans:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei","PingFang SC",Arial,sans-serif;
+  --serif:"Kaiti SC","STKaiti","Songti SC","SimSun",Georgia,serif;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(0deg,var(--paper),var(--paper));color:var(--ink);font-family:var(--sans);line-height:1.85;font-size:16px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.045'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:var(--indigo);text-decoration:none}a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1200px;margin:0 auto;align-items:start}
+nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 14px 60px;border-right:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center;margin:2px 6px 14px}
+.brand .logo{width:38px;height:38px;flex:0 0 auto}
+.brand b{font-family:var(--serif);font-size:15px;line-height:1.2}
+.brand small{display:block;color:var(--muted);font-family:var(--sans);font-size:10.5px}
+.grp{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;font-weight:800;margin:14px 8px 4px}
+.toc a.item{display:block;padding:6px 10px;border-radius:9px;color:var(--ink-soft);font-size:13.2px;margin:1px 0}
+.toc a.item:hover{background:#ece5d1;text-decoration:none}
+.toc a.item.active{background:#fff;color:var(--zhu);font-weight:700;box-shadow:inset 3px 0 0 var(--zhu),var(--shadow)}
+.toc a.item .n{font-family:var(--mono);color:var(--muted);margin-right:5px;font-weight:700}
+main{padding:0 clamp(16px,4vw,56px) 120px;min-width:0}
+
+.cover{margin:24px 0 8px;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);background:radial-gradient(1000px 400px at 88% -10%,rgba(169,121,31,.35),transparent 60%),radial-gradient(900px 420px at -6% 130%,rgba(108,74,140,.28),transparent 55%),linear-gradient(160deg,#3a1f0c,#7a2c14 55%,#9c2f1b)}
+.cover-in{padding:44px clamp(22px,5vw,56px) 40px;color:#f7e9d5}
+.cover .kick{font-size:12px;letter-spacing:5px;text-transform:uppercase;opacity:.85;margin:0 0 14px}
+.cover h1{font-family:var(--serif);font-size:clamp(26px,4vw,40px);margin:0 0 8px;color:#fff;letter-spacing:1px}
+.cover h2{font-family:var(--serif);font-size:clamp(15px,2.1vw,19px);font-weight:500;margin:0 0 20px;color:#f0d3a6;letter-spacing:1px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);padding:5px 12px;border-radius:999px;font-size:12px}
+.meta{font-size:12.5px;color:#e9cba6;border-top:1px solid rgba(255,255,255,.18);padding-top:14px;line-height:1.95}
+.meta b{color:#fff}
+
+section.sec{margin:38px 0 6px;scroll-margin-top:14px}
+.sechead{border-bottom:2px solid var(--line2);padding-bottom:10px;margin-bottom:6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sechead .idx{font-family:var(--mono);font-weight:800;color:#fff;background:var(--zhu);border-radius:9px;padding:4px 11px;font-size:13.5px;letter-spacing:1px}
+.sechead h2{font-family:var(--serif);font-size:clamp(20px,2.6vw,26px);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:clamp(18px,3vw,28px);margin:14px 0}
+.lead{font-family:var(--serif);font-size:17.5px;color:var(--ink);line-height:1.85;margin:6px 0 12px;letter-spacing:.3px}
+h4.inl{font-family:var(--serif);font-size:17px;margin:22px 0 6px;color:var(--zhu);letter-spacing:.5px}
+h4.inl::before{content:"❖ ";color:var(--gold)}
+p.lead2{margin:8px 0}
+ul.dot{margin:8px 0;padding-left:22px}ul.dot li{margin:5px 0}
+
+figure{margin:18px 0;padding:18px 16px 10px;background:#fdfbf4;border:1px solid var(--line);border-radius:14px}
+figure svg{display:block;width:100%;height:auto;max-width:880px;margin:0 auto}
+figcaption{font-size:12.8px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.6}
+figcaption b{color:var(--ink-soft)}
+
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.6px;background:#fffdf7;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#efe6cf;font-weight:700;font-size:12.6px;color:#6b5a34;letter-spacing:.5px}
+tr:last-child td{border-bottom:none}
+td code,th code{font-family:var(--mono);font-size:.84em;background:#f0e9d8;padding:1px 5px;border-radius:5px;color:#8c2f1b}
+.type{font-family:var(--mono);font-size:11.5px;background:rgba(108,74,140,.13);color:#5a3a7a;padding:1.5px 6px;border-radius:5px;white-space:nowrap;display:inline-block}
+.fk{font-size:10px;color:#fff;background:var(--violet);padding:1px 5px;border-radius:5px;font-weight:700}
+.pk{font-size:10px;color:#fff;background:var(--zhu);padding:1px 5px;border-radius:5px;font-weight:700}
+.dict{font-size:10px;color:#fff;background:var(--gold);padding:1px 5px;border-radius:5px;font-weight:700}
+.req{font-size:10px;color:#fff;background:#b3261e;padding:1px 5px;border-radius:5px;font-weight:700}
+
+.code{position:relative;margin:14px 0}
+.code .bar{display:flex;justify-content:space-between;align-items:center;background:#2d2818;border-radius:10px 10px 0 0;padding:7px 13px;font-size:12px;color:#c9bea2}
+.code .bar .lang{font-family:var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:#e3a56b}
+.code pre{margin:0;background:var(--code-bg);color:var(--code-fg);padding:16px 18px;border-radius:0 0 10px 10px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.62}
+.code pre::-webkit-scrollbar{height:9px}.code pre::-webkit-scrollbar-thumb{background:#4a4230;border-radius:8px}
+.copy{background:#3d3623;color:#e3dcc4;border:1px solid #5a5030;border-radius:6px;padding:2px 9px;font-size:11px;cursor:pointer;font-family:var(--sans)}
+.copy:hover{background:#4a4230}.copy.done{background:var(--jade);border-color:var(--jade);color:#fff}
+.k{color:var(--k);font-weight:600}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c);font-style:italic}.fn{color:var(--fn)}.t{color:var(--t)}
+code.inline{background:#efe6cf;color:#8c2f1b;padding:1.5px 6px;border-radius:6px;font-family:var(--mono);font-size:.88em}
+
+.callout{border-radius:12px;padding:13px 16px 13px 44px;margin:14px 0;position:relative;font-size:14.3px;border:1px solid var(--line);background:#fbf6e8}
+.callout::before{position:absolute;left:15px;top:12px;font-weight:800}
+.callout.tip{background:#eef5ed;border-color:#cde0cd}.callout.tip::before{content:"✦";color:var(--jade)}
+.callout.note{background:#eaf0f5;border-color:#cdddeb}.callout.note::before{content:"ⓘ";color:var(--indigo)}
+.callout.warn{background:#fbf1da;border-color:#e9d9ac}.callout.warn::before{content:"!";color:var(--gold)}
+.callout.brief{background:#f5eef8;border-color:#e2d3eb}.callout.brief::before{content:"◆";color:var(--violet)}
+
+.story{margin:0 0 14px;padding:0}
+.story .card{display:grid;grid-template-columns:120px 1fr;gap:0;padding:0;overflow:hidden}
+.story .era{background:linear-gradient(180deg,#a2341f,#7a2410);color:#f6d9ac;text-align:center;padding:18px 10px;font-family:var(--serif)}
+.story .era .num{font-size:38px;font-weight:700;line-height:1;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.story .era .yr{margin-top:10px;font-size:12.5px;letter-spacing:1.5px;opacity:.95}
+.story .era .dyn{margin-top:6px;font-size:14px;letter-spacing:3px}
+.story .body{padding:18px 22px}
+.story h3{font-family:var(--serif);font-size:20px;margin:0 0 6px;color:var(--zhu);letter-spacing:1px}
+.story h4{margin:0 0 10px;font-size:13px;font-weight:400;color:var(--muted);letter-spacing:1.5px}
+.story .tag{display:inline-block;background:#efe4ca;color:#8a6a1f;font-size:11px;padding:2px 8px;border-radius:999px;margin-right:4px}
+.story .narr{font-family:var(--serif);font-size:15.5px;color:#3a3324;line-height:1.85;margin:12px 0 10px;text-align:justify}
+.story .narr::first-letter{font-size:32px;float:left;line-height:1;margin:4px 6px 0 0;color:var(--zhu);font-weight:700}
+.story .row{font-size:13.5px;margin:6px 0;display:grid;grid-template-columns:80px 1fr;gap:8px}
+.story .row .k{color:var(--muted);font-weight:700}
+.story .row .v{color:var(--ink-soft);font-family:var(--serif);font-size:14.5px}
+.story .foot{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line2);font-size:12.5px;color:var(--muted);font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:#fff;border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:12.5px;color:var(--ink-soft)}
+.chip.heritage{border-color:#d8b76b;background:#fbf3de}
+.chip.source{border-color:#c6d7e6;background:#eef4fa}
+.chip.figure{border-color:#d4c0e6;background:#f6f0fb}
+
+.figure2{display:flex;flex-wrap:wrap;gap:12px}
+.figure2 .f{flex:1 1 220px;border:1px solid var(--line);border-radius:12px;background:#fffdf5;padding:12px 14px}
+.figure2 .f b{display:block;color:var(--zhu);font-family:var(--serif);font-size:16px;margin-bottom:2px}
+.figure2 .f small{color:var(--muted);font-size:11.5px}
+.figure2 .f p{margin:6px 0 0;font-size:13.5px;color:var(--ink-soft);line-height:1.65}
+
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+
+.checklist{list-style:none;padding:0;margin:8px 0}
+.checklist li{position:relative;padding:7px 12px 7px 34px;background:#fff;border:1px solid var(--line);border-radius:9px;margin:6px 0;font-size:13.8px}
+.checklist li::before{content:"☐";position:absolute;left:10px;top:6px;font-size:18px;color:var(--zhu)}
+
+.toplink{position:fixed;right:20px;bottom:20px;background:var(--zhu);color:#fff;border:none;border-radius:50%;width:46px;height:46px;font-size:20px;cursor:pointer;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toplink.show{opacity:.92;pointer-events:auto}
+footer.end{margin-top:56px;padding-top:22px;border-top:1px solid var(--line2);color:var(--muted);font-size:12.5px}
+.menu-btn{display:none;position:fixed;top:12px;left:12px;z-index:70;background:var(--zhu);color:#fff;border:none;border-radius:10px;padding:9px 13px;font-size:14px;cursor:pointer;box-shadow:var(--shadow)}
+@media(max-width:960px){.app{grid-template-columns:1fr}nav.toc{position:fixed;left:0;top:0;width:82%;max-width:320px;transform:translateX(-104%);transition:.3s;z-index:60;background:#efe7d2;box-shadow:var(--shadow)}nav.toc.open{transform:none}.menu-btn{display:block}.scrim{display:none;position:fixed;inset:0;background:rgba(50,30,10,.4);z-index:55}.scrim.open{display:block}.story .card{grid-template-columns:1fr}.story .era{padding:14px}}
+@media print{nav.toc,.menu-btn,.toplink,.copy,.scrim{display:none!important}.app{display:block;max-width:none}main{padding:0}.card,figure,table,.callout,.story{break-inside:avoid}body{background:#fff;font-size:11.5pt}.cover{border-radius:0}}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn">☰ 目录</button>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+  <nav class="toc" id="toc">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48"><path d="M8 8h26a6 6 0 0 1 6 6v26H14a6 6 0 0 1-6-6z" fill="#8f3f12"/><path d="M12 12h22v20H14a2 2 0 0 0-2 2z" fill="#f7e9d5"/><text x="24" y="26" text-anchor="middle" font-family="KaiTi,serif" font-size="14" fill="#8f3f12">客</text></svg>
+      <div><b>属性数据设计与实施</b><small>客家迁徙故事内容</small></div>
+    </div>
+    <div class="grp">导论</div>
+    <a class="item" href="#intro"><span class="n">1</span>背景与目标</a>
+    <a class="item" href="#principle"><span class="n">2</span>设计原则 · 六条心法</a>
+    <div class="grp">建模</div>
+    <a class="item" href="#er"><span class="n">3</span>故事层概念模型 · ER</a>
+    <a class="item" href="#dict"><span class="n">4</span>数据字典 · 字段规格</a>
+    <a class="item" href="#corpus"><span class="n">5</span>内容样例 · 五次迁徙语料</a>
+    <div class="grp">实施</div>
+    <a class="item" href="#impl"><span class="n">6</span>物理实现 · DDL/检索/视图</a>
+    <a class="item" href="#quality"><span class="n">7</span>属性数据质量治理</a>
+    <a class="item" href="#fuse"><span class="n">8</span>地图融合 · 从表到弹窗</a>
+    <div class="grp">交付</div>
+    <a class="item" href="#deliver"><span class="n">9</span>成果物与后续扩展</a>
+  </nav>
+  <main id="main">
+    <header class="cover" id="top">
+      <div class="cover-in">
+        <p class="kick">Attribute Data Design · Hakka Migration Stories</p>
+        <h1>属性数据的设计与实施</h1>
+        <h2>——对齐《客家迁徙长卷》v2.1 模块化工程：42 节点/28 虚弧线、三级空间精度与史料溯源库</h2>
+        <div class="badges">
+          <span class="badge">空间骨架 · 属性血肉</span>
+          <span class="badge">v2.1 数据目录三层解耦</span><span class="badge">10 部史料库 + 7 幕导览剧本</span>
+          <span class="badge">42 节点 · 28 虚弧线 · 5 批次 · 14 桑基流向</span>
+          <span class="badge">PostgreSQL 全文 + JSONB</span>
+          <span class="badge">富化视图 · 一键成 GeoJSON</span>
+        </div>
+        <div class="meta">
+          <div><b>定位：</b>空间数据库设计里"几何列"之外的那一大片——<b>属性数据与叙事内容</b>。空间只是骨架；把每一次迁徙的<b>故事、人物、动因、遗产、出处、置信度</b>组织好，才是故事地图的血肉。</div>
+          <div><b>对象：</b>客家先民从中原→江淮→赣闽粤山地→粤东→沿海→海外的<b>五次大迁徙</b>，与每一段迁徙所附的文化遗产、关键人物、史料出处。</div>
+          <div><b>产出：</b>一份可复用的<b>故事层数据模型</b>（ER + 数据字典 + DDL + 语料 + 质量脚本 + 富化视图 + 前端融合方案），能直接嫁接到《WebGIS 全链路》的故事地图上。</div>
+          <div><b>编制：</b>钟广锐 · 嘉应学院 · 2026-12（v2.1 迭代更新版）· OER 可自由复用</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1 INTRO -->
+    <section class="sec" id="intro">
+      <div class="sechead"><span class="idx">01</span><h2>背景与目标</h2></div>
+      <div class="card">
+        <p class="lead">地图上有位置、有形状，只是"骨架"。真正让一个迁徙故事动人的，是那些<b>说不完的属性</b>：谁、因何、走了多久、沿途留下什么、凭什么这么说——这些是血肉。本文要解决的，正是把散落在史书、方志、族谱、口述里的一大堆"故事内容"，<b>整理成一套结构清晰、可扩展、可追溯、能被地图和前端直接消费</b>的属性数据。</p>
+        <h4 class="inl">空间做好之后，属性为什么反而更难</h4>
+        <p class="lead2">几何列（Point / LineString / Polygon）类型统一、数量可控；可属性完全相反：节点有"祖地/中转/终点"的定性、路线有"动因/历时/里程"、区域有"人口/建制年代"，而"故事"本身还牵着<b>人物、文化遗产、史料出处、标签、多语种</b>。字段千差万别、关系多对多、值域要统一、出处要能追——稍不设计，就会退化成"一大坨 text 列"或"每加一种遗产就改一次表"。</p>
+        <h4 class="inl">本设计的目标</h4>
+        <ul class="dot">
+          <li><b>可读：</b>把五次迁徙讲成一个个人物化、有起讫、有情节的叙事单元，能在地图上点开成"故事卡片 / 阅读抽屉"。</li>
+          <li><b>可查：</b>支持按动因、朝代、遗产类型、标签、置信度筛选，并对叙事正文做<b>全文检索</b>。</li>
+          <li><b>可信：</b>每条叙事都能追到史料出处，标注置信度，避免"AI 讲古"无凭无据。</li>
+          <li><b>可扩展：</b>新增一类文化遗产不必改表结构；多语种、多标签、异构属性都有留白。</li>
+          <li><b>可对接：</b>既可在 PostgreSQL 中用富化视图 <code>v_story_map</code> 实时联查，也可导出为 <code>data/</code> JSON 目录，经 <code>build_singlefile.py</code> 一键编译为离线单文件 HTML。</li>
+        </ul>
+        <div class="callout brief"><b>v2.1 工程落地映射（<code>hakka-storymap-v2/data/</code>）：</b>在《客家迁徙长卷》v2.1 重构与数据扩容中，本说明书的设计理念已完整落地为三层静态 JSON/GeoJSON 数据目录，并与 PostGIS 物理表保持 1:1 字段同构：
+          <ul class="dot" style="margin-top:6px">
+            <li><b>空间骨架层（<code>data/geo/</code>）：</b>去重后的单份 <code>china_provinces.geojson</code>（立省 ~582 KB 冗余）、11 大自然地理单元 <code>terrain_regions.geojson</code> 与骨干水系 <code>rivers.geojson</code>。</li>
+            <li><b>历史与实体层（<code>data/history/</code>）：</b><code>nodes.json</code>（已扩容至 <b>42 座重镇</b>，向后兼容原 1–27 号节点，新增并州长治、潢川、九江、瑞金、韶关、连平、漳州、重庆、成都、宜宾、梧州、柳州、南宁、湛江、海口；三级空间精度分布为 <code>exact</code> 35 座 / <code>county</code> 3 座 / <code>region</code> 4 座，保留古今地名谱系 <code>historicalNames</code>、地理廊道 <code>corridor</code> 与 <code>sourceIds</code>）、<code>routes.json</code>（扩容至 <b>28 条路线</b>，含 <code>type: main/branch/alternative</code> 线级标识与 <code>drivers</code> 推拉动因数组，前端自动生成贝塞尔平滑虚弧线）、<code>events.json</code>（5 大历史阶段及 15 条分期背景事件）、<code>flows.json</code>（14 条跨区人口迁徙桑基流向）与独立史料溯源库 <code>sources.json</code>（10 部正史/编年史/方志/族谱/专著）。</li>
+            <li><b>叙事剧本层（<code>data/story/</code>）：</b><code>chapters.json</code>（7 幕沉浸式导览脚本，含运镜参数 <code>camera</code>、<code>focusNodeIds</code>、<code>sourceIds</code> 及行内高亮锚点 <code>&lt;span class="story-anchor" data-node="..."&gt;</code>）。</li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 2 PRINCIPLE -->
+    <section class="sec" id="principle">
+      <div class="sechead"><span class="idx">02</span><h2>设计原则 · 六条心法</h2></div>
+      <div class="card">
+        <div class="grid g2">
+          <div><h4 class="inl">① 几何与属性分离，同库同事务</h4><p>几何列留在空间表；故事属性放在故事层表，用 id 关联。同库便于用视图把二者 JOIN 起来、同事务保证一致性。</p></div>
+          <div><h4 class="inl">② 受控词表：枚举进字典，别塞自由文本</h4><p>动因、遗产类型、置信度等一律做 <code>dict_*</code> 字典表 + 外键。既防错别字，又能给前端下拉与配色。</p></div>
+          <div><h4 class="inl">③ 多态关联：一个故事可挂点/线/面/批次</h4><p>用 <code>link_type + link_id</code> 表达"这条故事讲的是某节点／某路线／某区域／某批次"，用视图固化解析出真正几何。</p></div>
+          <div><h4 class="inl">④ 可追溯：每条叙事挂出处 + 置信度</h4><p>历史内容有争议。<code>story_source</code> 关联史料、<code>confidence</code> 标注充分度，让"讲古"有据可依。</p></div>
+          <div><h4 class="inl">⑤ 时间双轨：纪年文本 + 数值区间</h4><p><code>era_label</code>（"唐末""南宋"）给人看，<code>time_start/time_end</code>（-311/1279 公元年）给排序与时间轴用。</p></div>
+          <div><h4 class="inl">⑥ 半结构化留白：核心规范列 + attrs JSONB</h4><p>稳定字段建列；"土楼有多少座、围屋什么形制"这类千差万别的长尾属性进 <code>jsonb</code>，配 GIN 索引可查。</p></div>
+        </div>
+      </div>
+      <figure>
+        <svg viewBox="0 0 880 210" role="img" aria-label="属性数据分层">
+          <defs><marker id="pd" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#8b826b"/></marker></defs>
+          <g font-family="KaiTi,serif" font-size="13" text-anchor="middle">
+            <rect x="16" y="40" width="150" height="120" rx="12" fill="#eaf0f5" stroke="#2c567a"/><text x="91" y="66" fill="#2c567a" font-weight="700">核心规范列</text><text x="91" y="90" font-size="11.5" fill="#4f483b">title · era</text><text x="91" y="108" font-size="11.5" fill="#4f483b">narrative · link</text><text x="91" y="126" font-size="11.5" fill="#4f483b">时间区间</text><text x="91" y="150" font-size="11.5" fill="#8b826b">稳定 · 强类型</text>
+            <rect x="196" y="40" width="150" height="120" rx="12" fill="#fbf3de" stroke="#a9791f"/><text x="271" y="66" fill="#a9791f" font-weight="700">字典受控词</text><text x="271" y="90" font-size="11.5" fill="#4f483b">cause_code</text><text x="271" y="108" font-size="11.5" fill="#4f483b">heritage_type</text><text x="271" y="126" font-size="11.5" fill="#4f483b">confidence</text><text x="271" y="150" font-size="11.5" fill="#8b826b">外键 · 值域</text>
+            <rect x="376" y="40" width="150" height="120" rx="12" fill="#f6f0fb" stroke="#6b4a8c"/><text x="451" y="66" fill="#6b4a8c" font-weight="700">关系关联</text><text x="451" y="90" font-size="11.5" fill="#4f483b">story_figure</text><text x="451" y="108" font-size="11.5" fill="#4f483b">story_source</text><text x="451" y="126" font-size="11.5" fill="#4f483b">story_tag</text><text x="451" y="150" font-size="11.5" fill="#8b826b">M:N 联系表</text>
+            <rect x="556" y="40" width="150" height="120" rx="12" fill="#eef5ed" stroke="#2e6b52"/><text x="631" y="66" fill="#2e6b52" font-weight="700">半结构化</text><text x="631" y="90" font-size="11.5" fill="#4f483b">attrs jsonb</text><text x="631" y="108" font-size="11.5" fill="#4f483b">（土楼数·形制…）</text><text x="631" y="150" font-size="11.5" fill="#8b826b">GIN 索引可查</text>
+            <rect x="716" y="40" width="148" height="120" rx="12" fill="#fbeee5" stroke="#9c2f1b"/><text x="790" y="66" fill="#9c2f1b" font-weight="700">可追溯元</text><text x="790" y="90" font-size="11.5" fill="#4f483b">source 引用</text><text x="790" y="108" font-size="11.5" fill="#4f483b">confidence</text><text x="790" y="126" font-size="11.5" fill="#4f483b">created/reviewed</text><text x="790" y="150" font-size="11.5" fill="#8b826b">有据 · 可审</text>
+          </g>
+          <g stroke="#8b826b" stroke-width="2" fill="none"><path d="M166,100 H196" marker-end="url(#pd)"/><path d="M346,100 H376" marker-end="url(#pd)"/><path d="M526,100 H556" marker-end="url(#pd)"/><path d="M706,100 H716" marker-end="url(#pd)"/></g>
+          <text x="440" y="24" text-anchor="middle" font-family="KaiTi,serif" font-size="14" fill="#2c2820">一条故事的属性，按"稳定性"分五层安放</text>
+          <text x="440" y="188" text-anchor="middle" font-size="11.5" fill="#8b826b">越左越规范强约束，越右越灵活弱结构 —— 各司其职，避免为差异加列</text>
+        </svg>
+        <figcaption><b>图 2-1</b> · 属性数据分层安放：核心列 / 字典 / 关系表 / JSONB 扩展 / 追溯元。</figcaption>
+      </figure>
+    </section>
+
+    <!-- 3 ER -->
+    <section class="sec" id="er">
+      <div class="sechead"><span class="idx">03</span><h2>故事层概念模型 · ER</h2></div>
+      <div class="card">
+        <p class="lead">中心是 <b>migration_story</b>（一次迁徙叙事单元）；它向三处生长：向左连<b>字典</b>（动因），向上用<b>多态关联</b>绑定空间要素（节点/路线/区域/批次），向右向下连<b>文化遗产 / 人物 / 史料出处 / 标签</b>。人物与出处是多对多，用联系表承载。</p>
+      </div>
+      <figure>
+        <svg viewBox="0 0 900 640" role="img" aria-label="故事层 ER 图">
+          <defs>
+            <marker id="erd2" markerWidth="14" markerHeight="14" refX="10" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="none" stroke="#8b826b" stroke-width="1.3"/></marker>
+          </defs>
+          <g font-family="Segoe UI,Microsoft YaHei,sans-serif">
+            <!-- spatial features (dashed group) -->
+            <text x="450" y="26" text-anchor="middle" font-size="12" fill="#8b826b" font-style="italic">↑ 空间要素（骨架，来自 hakka_sample.sql）</text>
+            <g><rect x="150" y="40" width="170" height="30" rx="6" fill="#eaf0f5" stroke="#2c567a" stroke-dasharray="4 3"/><text x="235" y="60" text-anchor="middle" font-size="12" fill="#2c567a">migration_node（点）</text></g>
+            <g><rect x="365" y="40" width="170" height="30" rx="6" fill="#eaf0f5" stroke="#2c567a" stroke-dasharray="4 3"/><text x="450" y="60" text-anchor="middle" font-size="12" fill="#2c567a">migration_route（线）</text></g>
+            <g><rect x="580" y="40" width="180" height="30" rx="6" fill="#eaf0f5" stroke="#2c567a" stroke-dasharray="4 3"/><text x="670" y="60" text-anchor="middle" font-size="12" fill="#2c567a">hakka_region / batch（面/批次）</text></g>
+
+            <!-- center story -->
+            <g><rect x="330" y="220" width="250" height="190" rx="12" fill="#fff" stroke="#9c2f1b" stroke-width="1.8"/>
+              <rect x="330" y="220" width="250" height="30" rx="12" fill="#9c2f1b"/><text x="455" y="241" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">migration_story</text>
+              <g font-size="12" fill="#4f483b"><text x="342" y="268"><tspan fill="#9c2f1b" font-weight="700">PK</tspan> id</text>
+              <text x="342" y="288">batch_id <tspan fill="#8b826b">(FK→batch)</tspan></text>
+              <text x="342" y="308" font-weight="700" fill="#2c567a">link_type · link_id <tspan font-weight="400" fill="#8b826b">(多态)</tspan></text>
+              <text x="342" y="328">slug · title · era_label</text>
+              <text x="342" y="348">time_start · time_end</text>
+              <text x="342" y="368">cause_code <tspan fill="#8b826b">(FK→dict_cause)</tspan></text>
+              <text x="342" y="388">narrative · significance</text>
+              <text x="342" y="404">confidence · <tspan fill="#2e6b52">attrs jsonb</tspan></text></g>
+            </g>
+
+            <!-- dict_cause -->
+            <g><rect x="60" y="250" width="180" height="90" rx="10" fill="#fbf3de" stroke="#a9791f"/>
+              <rect x="60" y="250" width="180" height="26" rx="10" fill="#a9791f"/><text x="150" y="268" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">dict_cause 动因</text>
+              <g font-size="11.5" fill="#6b5a34"><text x="72" y="294">code PK · label</text><text x="72" y="312">kind（推力/拉力/政策）</text><text x="72" y="330">desc</text></g></g>
+
+            <!-- cultural_heritage -->
+            <g><rect x="670" y="230" width="200" height="150" rx="10" fill="#eef5ed" stroke="#2e6b52"/>
+              <rect x="670" y="230" width="200" height="26" rx="10" fill="#2e6b52"/><text x="770" y="248" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">cultural_heritage 遗产</text>
+              <g font-size="11.5" fill="#2f5544"><text x="682" y="274">id PK · name</text><text x="682" y="292">story_id FK (可空)</text><text x="682" y="310">type_code FK →dict_heritage</text><text x="682" y="328">geom 点 (可空, 独立标位)</text><text x="682" y="346">level · unesco · intro</text><text x="682" y="364"><tspan fill="#2e6b52">attrs jsonb</tspan></text></g></g>
+
+            <!-- historical_figure -->
+            <g><rect x="60" y="470" width="180" height="110" rx="10" fill="#f6f0fb" stroke="#6b4a8c"/>
+              <rect x="60" y="470" width="180" height="26" rx="10" fill="#6b4a8c"/><text x="150" y="488" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">historical_figure 人物</text>
+              <g font-size="11.5" fill="#5a4472"><text x="72" y="514">id PK · name</text><text x="72" y="532">era · role_label</text><text x="72" y="550">deeds 主要事迹</text><text x="72" y="568">birth/death (可空)</text></g></g>
+            <g><rect x="250" y="490" width="120" height="54" rx="8" fill="#fff" stroke="#6b4a8c" stroke-dasharray="4 3"/><text x="310" y="512" text-anchor="middle" font-size="11.5" fill="#6b4a8c" font-weight="700">story_figure</text><text x="310" y="530" text-anchor="middle" font-size="10.5" fill="#8b826b">联系表 M:N</text></g>
+
+            <!-- source_reference -->
+            <g><rect x="670" y="470" width="200" height="120" rx="10" fill="#eaf0f5" stroke="#2c567a"/>
+              <rect x="670" y="470" width="200" height="26" rx="10" fill="#2c567a"/><text x="770" y="488" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">source_reference 出处</text>
+              <g font-size="11.5" fill="#284257"><text x="682" y="514">id PK · doc_type</text><text x="682" y="532">（史书/方志/族谱/论文/口述）</text><text x="682" y="550">title · author · year</text><text x="682" y="568">citation · url · credibility</text><text x="682" y="584">page / 卷次</text></g></g>
+            <g><rect x="530" y="490" width="120" height="54" rx="8" fill="#fff" stroke="#2c567a" stroke-dasharray="4 3"/><text x="590" y="512" text-anchor="middle" font-size="11.5" fill="#2c567a" font-weight="700">story_source</text><text x="590" y="530" text-anchor="middle" font-size="10.5" fill="#8b826b">联系表 M:N</text></g>
+
+            <!-- ext tags/i18n -->
+            <g><rect x="395" y="560" width="210" height="52" rx="8" fill="#fbf8f0" stroke="#cabf9f" stroke-dasharray="3 3"/><text x="500" y="582" text-anchor="middle" font-size="11" fill="#8b826b">扩展（略）：story_tag + dict_tag</text><text x="500" y="600" text-anchor="middle" font-size="11" fill="#8b826b">i18n_story（多语种 title/narrative）</text></g>
+          </g>
+          <!-- relations -->
+          <g stroke="#8b826b" stroke-width="1.4" fill="none">
+            <path d="M235,70 C235,150 400,170 430,220" stroke-dasharray="5 4" marker-end="url(#erd2)"/>
+            <path d="M450,70 C450,150 450,150 455,220" stroke-dasharray="5 4" marker-end="url(#erd2)"/>
+            <path d="M670,70 C670,150 500,180 480,220" stroke-dasharray="5 4" marker-end="url(#erd2)"/>
+            <path d="M240,295 H330" marker-end="url(#erd2)"/>
+            <path d="M580,300 H670" marker-end="url(#erd2)"/>
+            <path d="M370,470 C370,430 420,410 425,410" marker-end="url(#erd2)"/>
+            <path d="M420,517 H370" marker-end="url(#erd2)"/>
+            <path d="M530,517 H517" marker-end="url(#erd2)"/>
+            <path d="M525,410 C540,450 560,470 560,490" marker-end="url(#erd2)"/>
+            <path d="M650,517 H670" marker-end="url(#erd2)"/>
+          </g>
+          <g font-size="10.5" fill="#8b826b">
+            <text x="470" y="150">多态 link_type+link_id</text>
+            <text x="284" y="286">N:1</text>
+            <text x="612" y="292">1:N</text>
+            <text x="352" y="517">M:N</text>
+            <text x="500" y="517">M:N</text>
+          </g>
+        </svg>
+        <figcaption><b>图 3-1</b> · 故事层 ER。<b>多态关联</b>（虚线）让同一条故事可锚定"点/线/面/批次"中任一要素；人物、出处经联系表实现多对多；遗产既可挂在故事下，也可自带点位独立成图。</figcaption>
+      </figure>
+      <div class="callout note"><b>为什么不直接给每条故事加一个 <code>geom</code> 列？</b>因为"故事讲的对象"是<b>多种几何类型</b>的——讲某个祖地是点、讲某条路线是线、讲某个聚居片区是面。存一份几何就与骨架表冗余且易失同步。<code>link_type+link_id</code> 只存"指针"，几何永远以空间表为准，最后用视图（见 §6）JOIN 出真正图形。</div>
+
+    </section>
+
+    <!-- 4 DICTIONARY -->
+    <section class="sec" id="dict">
+      <div class="sechead"><span class="idx">04</span><h2>数据字典 · 字段规格</h2></div>
+      <div class="card">
+        <p class="lead2">图例：<span class="pk">PK</span> 主键 · <span class="fk">FK</span> 外键 · <span class="dict">dict</span> 字典受控 · <span class="req">NOT NULL</span> 必填。下面给<b>故事主体表</b>与全部<b>字典表</b>的字段规格，其余关联表在 §6 DDL 中一并给出。</p>
+
+        <h4 class="inl">4.1 migration_story · 迁徙叙事主体（核心表）</h4>
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>标记</th><th>说明 / 取值</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td><span class="type">bigserial</span></td><td><span class="pk">PK</span></td><td>故事唯一号</td></tr>
+            <tr><td><code>batch_id</code></td><td><span class="type">int</span></td><td><span class="fk">FK</span>→migration_batch</td><td>所属批次；跨批次综合故事可空</td></tr>
+            <tr><td><code>link_type</code></td><td><span class="type">text</span></td><td><span class="dict">dict</span></td><td>关联空间要素类型：<code>node/route/region/batch</code>（CHECK 约束）</td></tr>
+            <tr><td><code>link_id</code></td><td><span class="type">bigint</span></td><td></td><td>对应要素的主键（多态指向，不建物理外键）</td></tr>
+            <tr><td><code>slug</code></td><td><span class="type">text</span></td><td><span class="req">UNIQUE</span></td><td>短英文标识，做前端路由/去重键，如 <code>yongjia-nandu</code></td></tr>
+            <tr><td><code>title</code></td><td><span class="type">text</span></td><td><span class="req">NOT NULL</span></td><td>故事标题</td></tr>
+            <tr><td><code>era_label</code></td><td><span class="type">text</span></td><td></td><td>纪年（给人看）："西晋末·东晋""南宋"</td></tr>
+            <tr><td><code>time_start</code> / <code>time_end</code></td><td><span class="type">int</span></td><td></td><td>公元年（公元前用负数），供排序与时间轴；校验 start≤end</td></tr>
+            <tr><td><code>cause_code</code></td><td><span class="type">text</span></td><td><span class="fk">FK</span>→dict_cause</td><td>迁徙动因（受控）</td></tr>
+            <tr><td><code>origin</code> / <code>dest</code></td><td><span class="type">text</span></td><td></td><td>起点/终点文字（展示冗余，便于卡片直显）</td></tr>
+            <tr><td><code>narrative</code></td><td><span class="type">text</span></td><td><span class="req">NOT NULL</span></td><td>正文叙事（全文检索目标列）</td></tr>
+            <tr><td><code>significance</code></td><td><span class="type">text</span></td><td></td><td>历史意义 / 对族群形成的作用</td></tr>
+            <tr><td><code>confidence</code></td><td><span class="type">text</span></td><td><span class="fk">FK</span>→dict_confidence</td><td>史料充分度：高 / 中 / 待考</td></tr>
+            <tr><td><code>color</code></td><td><span class="type">text</span></td><td></td><td>前端主题色（地图高亮/图例）</td></tr>
+            <tr><td><code>sort_no</code></td><td><span class="type">int</span></td><td></td><td>章节展示顺序</td></tr>
+            
+            <tr><td><code>spatial_precision</code></td><td><span class="type">text</span></td><td><span class="dict">dict</span></td><td>v2.1 空间定标精度分级（42 座重镇中 <code>exact</code> 35 座、<code>county</code> 3 座、<code>region</code> 4 座）：<code>exact</code>（精确城址/点位）、<code>county</code>（县域/聚落盆地级）、<code>region</code>（历史泛称/区域级）+ <code>precision_note</code></td></tr>
+            <tr><td><code>historical_names</code></td><td><span class="type">jsonb</span></td><td></td><td>v2 古今地名谱系数组，如 <code>[{"dynasty":"东晋","name":"义招县"},{"dynasty":"南宋","name":"梅州"}]</code></td></tr>
+            <tr><td><code>corridor / drivers</code></td><td><span class="type">text / jsonb</span></td><td></td><td>v2 地理廊道（如"河洛—南阳盆地""赣江—梅关古道"）与多维推拉动因数组</td></tr>
+            <tr><td><code>attrs</code></td><td><span class="type">jsonb</span></td><td></td><td>弹性属性，如参与户数、里程、代表事件，<b>不必加列</b></td></tr>
+            <tr><td><code>created_at</code>/<code>reviewed_at</code>/<code>reviewer</code></td><td><span class="type">timestamptz / text</span></td><td></td><td>追溯元：录入、审核、审核人</td></tr>
+          </tbody>
+        </table>
+
+        <h4 class="inl">4.2 cultural_heritage · 文化遗产 / 故事素材</h4>
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>标记</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td><span class="type">bigserial</span></td><td><span class="pk">PK</span></td><td>遗产编号</td></tr>
+            <tr><td><code>story_id</code></td><td><span class="type">bigint</span></td><td><span class="fk">FK</span>→story (可空)</td><td>归属故事；空=独立分布要素</td></tr>
+            <tr><td><code>name</code></td><td><span class="type">text</span></td><td><span class="req">NOT NULL</span></td><td>如"福建土楼""客家山歌""侨批"</td></tr>
+            <tr><td><code>type_code</code></td><td><span class="type">text</span></td><td><span class="fk">FK</span>→dict_heritage_type</td><td>建筑/民俗/语言/饮食/技艺/文学/信仰/档案</td></tr>
+            <tr><td><code>geom</code></td><td><span class="type">geometry(Point,4326)</span></td><td></td><td>遗产点位（可空；有则能单独上图）</td></tr>
+            <tr><td><code>level</code></td><td><span class="type">text</span></td><td><span class="dict">dict</span></td><td>县/市/省/国家/世界 级</td></tr>
+            <tr><td><code>unesco</code></td><td><span class="type">boolean</span></td><td></td><td>是否 UNESCO 世界遗产/记忆名录</td></tr>
+            <tr><td><code>intro</code>/<code>cover_url</code></td><td><span class="type">text</span></td><td></td><td>简介 / 封面图</td></tr>
+            <tr><td><code>attrs</code></td><td><span class="type">jsonb</span></td><td></td><td>差异属性：{"代表":"承启楼","分布":"永定/南靖"}</td></tr>
+          </tbody>
+        </table>
+
+        <h4 class="inl">4.3 字典表（受控词表 · 前端下拉/配色即取于此）</h4>
+        <table class="dict">
+          <thead><tr><th>表</th><th>主键</th><th>关键字段</th><th>样例取值</th></tr></thead>
+          <tbody>
+            <tr><td><code>dict_cause</code> 动因</td><td>code</td><td>label · kind(推力/拉力/政策) · color</td><td><code>war 战乱避祸·推力</code> / <code>policy 政令迁徙·政策</code> / <code>econ 经贸谋生·拉力</code></td></tr>
+            <tr><td><code>dict_heritage_type</code> 遗产类型</td><td>code</td><td>label · parent_code</td><td>建筑 / 民俗 / 语言 / 饮食 / 技艺 / 文学 / 信仰 / 档案</td></tr>
+            <tr><td><code>dict_confidence</code> 置信度</td><td>code</td><td>label · description</td><td>high 史料充分 / mid 有争议 / low 待考</td></tr>
+            <tr><td><code>dict_entity_type</code> 关联类型</td><td>code</td><td>label · table_name</td><td>node / route / region / batch（供多态校验）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5 CORPUS -->
+    <section class="sec" id="corpus">
+      <div class="sechead"><span class="idx">05</span><h2>内容样例 · 客家五次迁徙语料</h2></div>
+      <div class="card">
+        <p class="lead2">把设计原则"落地"最直观的方式，就是看真实故事内容如何各归其位。以下四条对应 <code>migration_story</code> 的四行（示例库批次 1–4；客家学界通行的"五次迁徙"可再补 <code>batch 5</code> 或在同批次内拆多条故事）。每张卡 = 一条记录：<b>纪年/时间</b>（时间双轨）、<b>动因</b>（字典）、<b>正文</b>（narrative）、<b>意义</b>、<b>遗产/人物/出处</b> chips（关联表）、<b>弹性属性</b>（attrs JSONB）。</p>
+      </div>
+
+      <div class="story"><div class="card">
+        <div class="era"><div class="num">一</div><div class="yr">311 – 317</div><div class="dyn">西晋末·东晋</div></div>
+        <div class="body">
+          <h3>永嘉之乱 · 衣冠南渡</h3>
+          <h4>cause=战乱避祸(推力) · link_type=batch · link_id=1 · confidence=high</h4>
+          <p class="narr">西晋"八王之乱"耗竭国力，匈奴刘曜、羯人石勒相继起兵。公元311年"永嘉之乱"匈奴陷洛阳、316年长安失守，晋室南渡建康。中原士族与百姓为避战祸大规模南逃，史称<b>"衣冠南渡""五胡乱华"</b>。他们循汉水、长江南下，经襄阳、江夏，进入今皖南、江西，一部分更深入闽北山区——这是客家先民离中原而南的第一次大浪潮。</p>
+          <div class="row"><span class="k">起点→终点</span><span class="v">中原（洛阳·长安）→ 襄阳 → 南昌 → 赣州一带</span></div>
+          <div class="row"><span class="k">历史意义</span><span class="v">奠定"循江河、入山地"的南迁基本模式，客家源流之始。</span></div>
+          <div class="chips">
+            <span class="chip source">出处《晋书》《资治通鉴·晋纪》</span>
+            <span class="chip source">罗香林《客家源流考》</span>
+            <span class="chip figure">人物 司马睿（东晋开国）</span>
+          </div>
+          <div class="foot">attrs: { "代表事件":"衣冠南渡", "触发":"永嘉之乱/建兴之难" } · color: #9c2f1b</div>
+        </div>
+      </div></div>
+
+      <div class="story"><div class="card">
+        <div class="era"><div class="num">二</div><div class="yr">755 – 884</div><div class="dyn">唐</div></div>
+        <div class="body">
+          <h3>安史之乱与黄巢起义 · 再渡江淮入闽粤</h3>
+          <h4>cause=战乱避祸(推力) · link_type=route · link_id=2 · confidence=high</h4>
+          <p class="narr">唐中叶安史之乱（755）动摇北中国，晚唐黄巢起义（875–884）转战江南、经大庾岭入岭南。中原与江淮汉人再度大规模南迁，由沿江平原深入<b>赣南、闽西、粤东北的山地丘陵</b>，在赣闽粤交界地带落脚。开元四年张九龄主持开凿<b>大庾岭新路（梅关古道）</b>，使岭南与中原通道大开，成为南迁与商贸的命脉。宁化石壁一带开始成为重要中转与后世尊奉的"祖地"意象。</p>
+          <div class="row"><span class="k">起点→终点</span><span class="v">光州（潢川）→ 襄阳 → 赣州 → 长汀 → 宁化石壁 → 梅州</span></div>
+          <div class="row"><span class="k">历史意义</span><span class="v">由"沿江"到"入山"，赣闽粤边区成为客家腹地雏形。</span></div>
+          <div class="chips">
+            <span class="chip heritage">梅关古道 · 建筑/交通</span>
+            <span class="chip heritage">宁化石壁客家祖地 · 信仰</span>
+            <span class="chip source">出处《新唐书》《读史方舆纪要》</span>
+            <span class="chip figure">人物 张九龄（开大庾岭路）</span>
+          </div>
+          <div class="foot">attrs: { "通道":"大庾岭梅关古道", "祖地意象":"宁化石壁" } · color: #bd9a55</div>
+        </div>
+      </div></div>
+
+      <div class="story"><div class="card">
+        <div class="era"><div class="num">三</div><div class="yr">1127 – 1279</div><div class="dyn">宋</div></div>
+        <div class="body">
+          <h3>宋室南渡 · 闽粤赣三角成型</h3>
+          <h4>cause=战乱避祸(推力) · link_type=node · link_id=9（梅州） · confidence=high</h4>
+          <p class="narr">靖康之变（1127）宋室南渡，其后金、蒙相继南侵。宋末文天祥等在赣闽粤起兵抗元，兵败之后客家先民进一步由闽西、赣南向<b>粤东梅州、惠州、韶关</b>迁徙定居。以<b>梅州</b>为核心的山区盆地成为客家大本营，后世称<b>"世界客都"</b>；宁化石壁被尊为<b>"客家祖地"</b>，赣南为<b>"客家摇篮"</b>。至此，客家民系在赣闽粤交界三角地带<b>最终形成</b>，孕育出土楼、围龙屋、客家山歌与"古汉语活化石"般的客家话。</p>
+          <div class="row"><span class="k">起点→终点</span><span class="v">宁化石壁 / 长汀 → 梅州 → 韶关 / 惠州 / 漳州 / 永定</span></div>
+          <div class="row"><span class="k">历史意义</span><span class="v">客家民系与"客家"自我认同在此定型。</span></div>
+          <div class="chips">
+            <span class="chip heritage">福建土楼 · UNESCO 2008</span>
+            <span class="chip heritage">梅州围龙屋 · 建筑</span>
+            <span class="chip heritage">客家山歌 · 国家级非遗</span>
+            <span class="chip heritage">客家方言 · 语言</span>
+            <span class="chip source">出处《宋史·文天祥传》《梅州志》</span>
+            <span class="chip figure">人物 文天祥（抗元）</span>
+          </div>
+          <div class="foot">attrs: { "核心": "世界客都·梅州", "遗产数": 4 } · color: #1a5fb4</div>
+        </div>
+      </div></div>
+
+      <div class="story"><div class="card">
+        <div class="era"><div class="num">四</div><div class="yr">1644 – 1867</div><div class="dyn">明清</div></div>
+        <div class="body">
+          <h3>迁海复界 · 由定居到再扩散与向海而生</h3>
+          <h4>cause=政令迁徙(政策)+人口压力 · link_type=batch · link_id=4 · confidence=mid</h4>
+          <p class="narr">清初为断绝郑成功接济，顺治十八年（1661）颁<b>"迁海令"</b>，沿海居民强行内徙，界内凋敝；康熙二十三年（1683）<b>复界</b>后客家人回流沿海，并因人口压力向粤中、粤西、广西、四川（"湖广填四川"）、台湾播迁。清代中后期"土客械斗"又促一次迁移，并带动向东南亚<b>"下南洋"</b>。梅州<b>松口</b>成为著名侨乡，衍生出入选 UNESCO《世界记忆名录》(2013) 的<b>"侨批"</b>——海外游子寄回家乡的书信与汇款。客家由此走向"海内海外两客家"。</p>
+          <div class="row"><span class="k">起点→终点</span><span class="v">梅州 → 松口 → 惠州 → 广州（珠三角）→ 桂/台/东南亚</span></div>
+          <div class="row"><span class="k">历史意义</span><span class="v">由山地定居走向沿海与海外移民，塑造近代客家侨乡与名人辈出。</span></div>
+          <div class="chips">
+            <span class="chip heritage">侨批档案 · UNESCO 世界记忆 2013</span>
+            <span class="chip heritage">松口古镇 · 建筑</span>
+            <span class="chip source">出处《嘉应州志》·地方侨批档案</span>
+            <span class="chip figure">人物 黄遵宪 · 丘逢甲（近代客家名人）</span>
+          </div>
+          <div class="foot">attrs: { "政策": ["迁海令(1661)","复界(1683)"], "侨乡": "松口" } · color: #2e7d5b</div>
+        </div>
+      </div></div>
+
+      <div class="callout brief"><b>读这张"卡"= 读一行数据：</b>标题列对应 <code>title</code>，"cause=… confidence=…" 对应字典外键，正文是 <code>narrative</code>，"历史意义"是 <code>significance</code>，chips 来自 <code>cultural_heritage / historical_figure / source_reference</code> 经联系表关联，最后 <code>attrs / color</code> 是 JSONB 与前端色。<b>一个可读的故事，就是一行结构良好的记录 + 若干关联。</b></div>
+    </section>
+
+    <!-- 6 IMPL -->
+    <section class="sec" id="impl">
+      <div class="sechead"><span class="idx">06</span><h2>物理实现 · DDL / 检索 / 视图</h2></div>
+      <div class="card">
+        <p class="lead2">以下 DDL 在 §3 已建好的空间库之上<b>增量</b>建故事层，可整段贴进 pgAdmin 执行。字典表先建（供外键引用），再建故事主体与关联表。</p>
+        <h4 class="inl">6.1 建表（含字典、约束、JSONB、生成列）</h4>
+        <div class="code"><div class="bar"><span class="lang">sql · schema</span></div><pre>-- 1) 字典（受控词表）
+CREATE TABLE dict_cause(code text PRIMARY KEY,label text NOT NULL,
+  kind text CHECK(kind IN('推力','拉力','政策','其他')), color text, description text);
+CREATE TABLE dict_heritage_type(code text PRIMARY KEY,label text NOT NULL,parent_code text);
+CREATE TABLE dict_confidence(code text PRIMARY KEY,label text NOT NULL,description text);
+
+-- 2) 故事主体（多态关联 link_type+link_id，不建物理外键，靠视图解析几何）
+CREATE TABLE migration_story(
+  id bigserial PRIMARY KEY,
+  batch_id int REFERENCES migration_batch(id),
+  link_type text NOT NULL CHECK(link_type IN('node','route','region','batch')),
+  link_id   bigint NOT NULL,
+  slug  text UNIQUE NOT NULL,
+  title text NOT NULL,
+  era_label text, time_start int, time_end int,
+  cause_code text REFERENCES dict_cause(code),
+  origin text, dest text,
+  narrative text NOT NULL,
+  significance text,
+  confidence text REFERENCES dict_confidence(code) DEFAULT 'mid',
+  color text DEFAULT '#9c2f1b', sort_no int,
+  attrs jsonb DEFAULT '{}',
+  created_at timestamptz DEFAULT now(), reviewed_at timestamptz, reviewer text,
+  -- 时间自洽 + 中文检索列（生成列）
+  CONSTRAINT chk_time CHECK (time_start IS NULL OR time_end IS NULL OR time_start &lt;= time_end),
+  tsv tsvector GENERATED ALWAYS AS (to_tsvector('simple', coalesce(title,'')||' '||narrative)) STORED
+);
+CREATE INDEX st_story_tsv   ON migration_story USING GIN(tsv);
+CREATE INDEX st_story_attrs ON migration_story USING GIN(attrs jsonb_path_ops);
+CREATE INDEX st_story_batch ON migration_story(batch_id);
+
+-- 3) 文化遗产（可挂故事，也可自带点位独立上图）
+CREATE TABLE cultural_heritage(
+  id bigserial PRIMARY KEY,
+  story_id bigint REFERENCES migration_story(id) ON DELETE SET NULL,
+  name text NOT NULL,
+  type_code text REFERENCES dict_heritage_type(code),
+  geom geometry(Point,4326), level text, unesco boolean DEFAULT false,
+  intro text, cover_url text, attrs jsonb DEFAULT '{}');
+CREATE INDEX st_heritage_geom ON cultural_heritage USING GIST(geom);
+
+-- 4) 人物 & M:N 联系表
+CREATE TABLE historical_figure(id bigserial PRIMARY KEY,name text NOT NULL,
+  era text, role_label text, deeds text, birth int, death int);
+CREATE TABLE story_figure(story_id bigint REFERENCES migration_story(id) ON DELETE CASCADE,
+  figure_id bigint REFERENCES historical_figure(id) ON DELETE CASCADE,
+  role_note text, PRIMARY KEY(story_id,figure_id));
+
+-- 5) 史料出处 & M:N 联系表（可追溯性核心）
+CREATE TABLE source_reference(id bigserial PRIMARY KEY,
+  doc_type text CHECK(doc_type IN('史书','方志','族谱','学术论文','档案','口述','网络')),
+  title text NOT NULL, author text, year int, publisher text, page text, url text,
+  citation text, credibility text REFERENCES dict_confidence(code));
+CREATE TABLE story_source(story_id bigint REFERENCES migration_story(id) ON DELETE CASCADE,
+  source_id bigint REFERENCES source_reference(id) ON DELETE CASCADE,
+  note text, PRIMARY KEY(story_id,source_id));</pre></div>
+
+        <h4 class="inl">6.2 灌字典 + 与 §5 语料一一对应的故事/出处 INSERT</h4>
+        <div class="code"><div class="bar"><span class="lang">sql · data</span></div><pre>INSERT INTO dict_cause(code,label,kind,color) VALUES
+ ('war','战乱避祸','推力','#9c2f1b'),('policy','政令迁徙','政策','#2e7d5b'),
+ ('econ','经贸谋生','拉力','#bd9a55'),('pop','人口压力','其他','#6b6357');
+INSERT INTO dict_confidence(code,label,description) VALUES
+ ('high','史料充分','正史/多源互证'),('mid','部分有争议','说法不一或推断'),('low','待考','传说或孤证');
+INSERT INTO dict_heritage_type(code,label) VALUES
+ ('arch','建筑'),('folk','民俗'),('lang','语言'),('food','饮食'),('craft','技艺'),('lit','文学'),('faith','信仰'),('archive','档案');
+
+-- 故事（正文节选；narrative 实际可更长）
+INSERT INTO migration_story(id,batch_id,link_type,link_id,slug,title,era_label,time_start,time_end,cause_code,origin,dest,narrative,significance,confidence,color,sort_no,attrs) VALUES
+(1,1,'batch',1,'yongjia-nandu','永嘉之乱·衣冠南渡','西晋末·东晋',311,317,'war','中原（洛阳·长安）','皖南·赣·闽北',
+ '公元311年永嘉之乱匈奴陷洛阳，中原士族百姓为避战祸大规模南逃，史称衣冠南渡，循汉水长江入今皖南江西，一部分深入闽北山区，是客家先民南迁之始。',
+ '奠定循江河入山地的南迁模式。','high','#9c2f1b',1,'{"代表事件":"衣冠南渡"}'),
+(2,2,'route',2,'tangmo-minyue','安史之乱与黄巢·再渡入闽粤','唐',755,884,'war','光州（潢川）','赣州·长汀·宁化·梅州',
+ '安史之乱与黄巢起义两度动荡，中原江淮汉人再南迁，由沿江深入赣南闽西粤东北山地；张九龄开大庾岭梅关古道成南迁命脉，宁化石壁渐成祖地意象。',
+ '由沿江到入山，赣闽粤边区成客家腹地雏形。','high','#bd9a55',2,'{"通道":"梅关古道"}'),
+(3,3,'node',9,'songshi-minyue','宋室南渡·闽粤赣成型','宋',1127,1279,'war','闽西·赣南','梅州·惠州·韶关',
+ '靖康之变宋室南渡，蒙元南下，文天祥等赣闽粤抗元失败后客家人定居粤东，以梅州为核心成大本营，世界客都、客家祖地、客家摇篮并称，民系与认同在此定型。',
+ '客家民系最终形成。','high','#1a5fb4',3,'{"核心":"世界客都·梅州"}'),
+(4,4,'batch',4,'qianhai-fujie','迁海复界·向海而生','明清',1644,1867,'policy','粤东闽西','珠三角·桂·台·东南亚',
+ '清初迁海令迫使沿海内徙，复界后客家人回流并因人口压力向粤中粤西桂川台播迁，土客械斗与下南洋再促迁移，松口成侨乡、侨批入选世界记忆名录，客家走向海内海外两客家。',
+ '由山地定居走向沿海与海外移民。','mid','#2e7d5b',4,'{"政策":["迁海令(1661)","复界(1683)"],"侨乡":"松口"}');
+SELECT setval('migration_story_id_seq',(SELECT max(id) FROM migration_story));
+
+-- 史料出处 + 关联（可追溯）
+INSERT INTO source_reference(id,doc_type,title,author,year,credibility) VALUES
+(1,'史书','《晋书》',NULL,648,'high'),
+(2,'史书','《资治通鉴》','司马光',1084,'high'),
+(3,'学术论文','《客家源流考》','罗香林',1950,'high'),
+(4,'方志','《梅州志》',NULL,1996,'mid');
+INSERT INTO story_source(story_id,source_id,note) VALUES
+(1,1,'衣冠南渡事状'),(1,2,'晋纪'),(1,3,'客家源流论'),
+(3,3,''),(4,4,'侨乡与迁海复界');
+
+-- 人物 + 关联
+INSERT INTO historical_figure(id,name,era,role_label,deeds) VALUES
+(1,'张九龄','唐','政治家·诗人','主持开凿大庾岭梅关新路'),
+(2,'文天祥','宋末','抗元名臣','赣闽粤起兵抗元'),
+(3,'黄遵宪','晚清','诗人·外交家','梅州人，近代客家代表');
+INSERT INTO story_figure(story_id,figure_id,role_note) VALUES (2,1,'开南迁通道'),(3,2,'抗元'),(4,3,'客家名人');
+
+-- 文化遗产（含独立点位）
+INSERT INTO cultural_heritage(id,story_id,name,type_code,level,unesco,geom,attrs) VALUES
+(1,3,'福建土楼','arch','世界',true, ST_SetSRID(ST_GeomFromText('POINT(116.99 24.66)'),4326),'{"代表":"承启楼","列入":2008}'),
+(2,3,'梅州围龙屋','arch','国家',false,NULL,'{"形制":"半圆后围"}'),
+(3,3,'客家山歌','lit','国家',false,NULL,'{"非遗批次":"2006"}'),
+(4,4,'侨批档案','archive','世界',true, ST_SetSRID(ST_GeomFromText('POINT(116.42 24.25)'),4326),'{"列入":"2013 世界记忆名录"}');</pre></div>
+
+        <h4 class="inl">6.3 三类查询能力：全文检索 / JSONB / 字典联查</h4>
+        <div class="code"><div class="bar"><span class="lang">sql · query</span></div><pre>-- ① 全文检索：命中"梅州/抗元/侨"等词，按相关度排序
+SELECT id,title,ts_rank(tsv,q) AS score
+FROM migration_story, websearch_to_tsquery('simple','梅州 抗元') q
+WHERE tsv @@ q ORDER BY score DESC;
+-- 中文分词更准可装 zhparser / 模糊匹配用 pg_trgm：similarity(narrative,'衣冠南渡')
+
+-- ② JSONB：查"包含迁海令政策"的故事（走 attrs 的 GIN 索引）
+SELECT title FROM migration_story
+WHERE attrs @&gt; '{"政策":["迁海令(1661)"]}'::jsonb;
+-- 取字段： attrs-&gt;&gt;'侨乡'  →  松口
+
+-- ③ 字典联查：按动因配色，给前端下拉与图例
+SELECT s.title, c.label AS cause, c.color, d.label AS confidence
+FROM migration_story s
+JOIN dict_cause c ON c.code=s.cause_code
+JOIN dict_confidence d ON d.code=s.confidence
+ORDER BY s.sort_no;</pre></div>
+
+        <h4 class="inl">6.4 富化视图：一步产出"故事 + 几何"的 GeoJSON 要素</h4>
+        <p>视图按 <code>link_type</code> 解析出真正几何（批次则取该批次节点的凸包），并把遗产名、出处数、置信度标签聚进 <code>properties</code>——一个 <code>SELECT</code> 就能吐出前端可直接渲染的 FeatureCollection。</p>
+        <div class="code"><div class="bar"><span class="lang">sql · view</span></div><pre>CREATE OR REPLACE VIEW v_story_geom AS
+SELECT s.*,
+  CASE s.link_type
+    WHEN 'node'   THEN (SELECT geom FROM migration_node  m WHERE m.id=s.link_id)
+    WHEN 'route'  THEN (SELECT geom FROM migration_route r WHERE r.id=s.link_id)
+    WHEN 'region' THEN (SELECT geom FROM hakka_region   g WHERE g.id=s.link_id)
+    WHEN 'batch'  THEN (SELECT ST_ConvexHull(ST_Collect(n.geom))
+                          FROM migration_node n WHERE n.batch_id=s.link_id)
+  END AS geom
+FROM migration_story s;
+
+CREATE OR REPLACE VIEW v_story_map AS
+SELECT sg.id,
+  ST_AsGeoJSON(sg.geom)::json AS geometry,
+  json_build_object(
+    'story_id', sg.id,'slug',sg.slug,'title',sg.title,'era',sg.era_label,
+    'cause',sg.cause_code,'color',sg.color,'confidence',sg.confidence,'sort',sg.sort_no,
+    -- 关联聚合
+    'heritage', (SELECT json_agg(h.name) FROM cultural_heritage h WHERE h.story_id=sg.id),
+    'source_n', (SELECT count(*)  FROM story_source  ss WHERE ss.story_id=sg.id)
+  ) AS properties
+FROM v_story_geom sg
+WHERE sg.geom IS NOT NULL
+ORDER BY sg.sort_no;</pre></div>
+      </div>
+    </section>
+
+    <!-- 7 QUALITY -->
+    <section class="sec" id="quality">
+      <div class="sechead"><span class="idx">07</span><h2>属性数据质量治理</h2></div>
+      <div class="card">
+        <p class="lead">属性数据比几何更容易"悄悄烂掉"：错别字当枚举、故事没出处、时间倒挂、多对多重复。治理闭环：</p>
+        <figure>
+          <svg viewBox="0 0 880 150" role="img" aria-label="属性质量闭环">
+            <defs><marker id="q7" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#8b826b"/></marker></defs>
+            <g font-family="KaiTi,serif" font-size="13" text-anchor="middle" font-weight="700">
+              <rect x="14" y="50" width="120" height="50" rx="9" fill="#efe7d2" stroke="#a9791f"/><text x="74" y="80" fill="#6b5a34">采集</text>
+              <rect x="174" y="50" width="120" height="50" rx="9" fill="#fbf3de" stroke="#a9791f"/><text x="234" y="80" fill="#6b5a34">入字典</text>
+              <rect x="334" y="50" width="120" height="50" rx="9" fill="#eaf0f5" stroke="#2c567a"/><text x="394" y="80" fill="#2c567a">录入约束</text>
+              <rect x="494" y="50" width="120" height="50" rx="9" fill="#f6f0fb" stroke="#6b4a8c"/><text x="554" y="80" fill="#6b4a8c">质检SQL</text>
+              <rect x="654" y="50" width="110" height="50" rx="9" fill="#eef5ed" stroke="#2e6b52"/><text x="709" y="80" fill="#2e6b52">人工审核</text>
+              <rect x="790" y="50" width="80" height="50" rx="9" fill="#fbeee5" stroke="#9c2f1b"/><text x="830" y="80" fill="#9c2f1b">发布</text>
+            </g>
+            <g stroke="#8b826b" stroke-width="2" fill="none">
+              <path d="M134,75 H174" marker-end="url(#q7)"/><path d="M294,75 H334" marker-end="url(#q7)"/>
+              <path d="M454,75 H494" marker-end="url(#q7)"/><path d="M614,75 H654" marker-end="url(#q7)"/>
+              <path d="M764,75 H790" marker-end="url(#q7)"/>
+              <path d="M554,100 C554,132 234,132 234,100" stroke-dasharray="5 4" marker-end="url(#q7)"/>
+            </g>
+            <text x="394" y="146" text-anchor="middle" font-size="11" fill="#8b826b">质检不通过 → 回炉（补字典/修数据）</text>
+          </svg>
+          <figcaption><b>图 7-1</b> · 属性治理闭环；字典先行、录入即约束、发布前必过质检与审核。</figcaption>
+        </figure>
+        <h4 class="inl">可运行的质检 SQL（发现即问题）</h4>
+        <div class="code"><div class="bar"><span class="lang">sql · QC</span></div><pre>-- ① 悬空关联：link 指向不存在/已删的空间要素
+SELECT s.id,s.title FROM migration_story s
+WHERE (s.link_type='node'  AND NOT EXISTS(SELECT 1 FROM migration_node  m WHERE m.id=s.link_id))
+   OR (s.link_type='route' AND NOT EXISTS(SELECT 1 FROM migration_route r WHERE r.id=s.link_id))
+   OR (s.link_type='region'AND NOT EXISTS(SELECT 1 FROM hakka_region   g WHERE g.id=s.link_id));
+
+-- ② 无出处的故事（可追溯性缺口）
+SELECT id,title FROM migration_story s
+WHERE NOT EXISTS(SELECT 1 FROM story_source ss WHERE ss.story_id=s.id);
+
+-- ③ 时间倒挂 / 缺正文
+SELECT id,title FROM migration_story WHERE time_start&gt;time_end OR trim(narrative)='';
+
+-- ④ 疑似重复标题
+SELECT title,count(*) FROM migration_story GROUP BY title HAVING count(*)&gt;1;</pre></div>
+        <ul class="checklist">
+          <li>枚举字段 100% 走字典外键，无自由文本当值域。</li>
+          <li>每条故事 ≥1 条 <code>story_source</code>，<code>confidence</code> 非空。</li>
+          <li>悬空多态关联、时间倒挂、重复标题三项质检为 0。</li>
+          <li>多语/多标签扩展以关联表落地，不给主表加列。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 8 FUSE -->
+    <section class="sec" id="fuse">
+      <div class="sechead"><span class="idx">08</span><h2>地图融合 · 从表到弹窗</h2></div>
+      <div class="card">
+        <p class="lead2">属性数据的终点是"被读到"。路径：<b>v_story_map</b> 吐带 <code>story_id</code> 的 GeoJSON → 前端画成可点图层 → 点一下按 <code>story_id</code> 拉详情接口 → 展开"故事抽屉"。这与已交付的 <code>fusion_demo.html</code> 完全对接。</p>
+        <figure>
+          <svg viewBox="0 0 880 130" role="img" aria-label="故事融合链路">
+            <defs><marker id="f8" markerWidth="10" markerHeight="10" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#8b826b"/></marker></defs>
+            <g font-size="12.5" font-weight="700" text-anchor="middle">
+              <rect x="12" y="40" width="150" height="52" rx="9" fill="#fbeee5" stroke="#9c2f1b"/><text x="87" y="62" fill="#9c2f1b">v_story_map</text><text x="87" y="80" font-size="10.5" font-weight="400" fill="#6b5a34">故事+几何→GeoJSON</text>
+              <rect x="188" y="40" width="140" height="52" rx="9" fill="#e9f4ef" stroke="#2e6b52"/><text x="258" y="62" fill="#1e5c42">Express API</text><text x="258" y="80" font-size="10.5" font-weight="400" fill="#4a5768">/api/stories/:id</text>
+              <rect x="356" y="40" width="150" height="52" rx="9" fill="#eaf1fb" stroke="#2c567a"/><text x="431" y="62" fill="#2c567a">地图可点图层</text><text x="431" y="80" font-size="10.5" font-weight="400" fill="#4a5768">properties.story_id</text>
+              <rect x="534" y="40" width="150" height="52" rx="9" fill="#f6f0fb" stroke="#6b4a8c"/><text x="609" y="62" fill="#6b4a8c">点击</text><text x="609" y="80" font-size="10.5" font-weight="400" fill="#4a5768">取 story_id</text>
+              <rect x="702" y="30" width="170" height="72" rx="9" fill="#efe7d2" stroke="#a9791f"/><text x="787" y="58" fill="#6b5a34">故事抽屉 / 卡片</text><text x="787" y="80" font-size="10.5" font-weight="400" fill="#6b5a34">正文+遗产+人物+出处</text>
+            </g>
+            <g stroke="#8b826b" stroke-width="2" fill="none"><path d="M162,66 H188" marker-end="url(#f8)"/><path d="M328,66 H356" marker-end="url(#f8)"/><path d="M506,66 H534" marker-end="url(#f8)"/><path d="M684,66 H702" marker-end="url(#f8)"/></g>
+          </svg>
+          <figcaption><b>图 8-1</b> · 富化视图 → 接口 → 地图 → 点击 → 故事抽屉。</figcaption>
+        </figure>
+        <div class="code"><div class="bar"><span class="lang">js · Express（详情接口，参数化）</span></div><pre>app.get('/api/stories/:id', async (req,res)=&gt;{
+  const {rows:[s]} = await pool.query(
+    `SELECT title,era_label,cause_code,confidence,narrative,significance,attrs
+     FROM migration_story WHERE id=$1`, [req.params.id]);      // 参数化
+  if(!s) return res.status(404).json({error:'not found'});
+  const herit = await pool.query(
+    `SELECT name,level,unesco FROM cultural_heritage WHERE story_id=$1`,[req.params.id]);
+  const srcs  = await pool.query(
+    `SELECT r.title,r.author,r.doc_type FROM story_source ss
+     JOIN source_reference r ON r.id=ss.source_id WHERE ss.story_id=$1`,[req.params.id]);
+  res.json({...s, heritage:herit.rows, sources:srcs.rows});   // 一次返回完整故事
+});</pre></div>
+        <div class="code"><div class="bar"><span class="lang">js · 前端点击展开故事</span></div><pre>map.on('click','story-dot', async (e)=&gt;{
+  const p = e.features[0].properties;
+  const s = await (await fetch('/api/stories/'+p.story_id)).json();
+  openDrawer(`
+    &lt;h3 style="color:${p.color}"&gt;${s.title}&lt;/h3&gt;
+    &lt;p class="era"&gt;${s.era_label} · 动因：${causeLabel(s.cause_code)}&lt;/p&gt;
+    &lt;p&gt;${s.narrative}&lt;/p&gt;
+    &lt;h4&gt;沿途遗产&lt;/h4&gt;&lt;div class="chips"&gt;${
+       s.heritage.map(h=&gt;`&lt;span&gt;${h.name}${h.unesco?' · UNESCO':''}&lt;/span&gt;`).join('')}&lt;/div&gt;
+    &lt;h4&gt;参考出处&lt;/h4&gt;&lt;ol&gt;${
+       s.sources.map(r=&gt;`&lt;li&gt;${r.title}${r.author?`（${r.author}）`:`（${r.doc_type}）`}&lt;/li&gt;`).join('')}&lt;/ol&gt;
+  `);
+});
+// 时间轴：setFilter('story-dot',['&lt;=',['get','sort'], cur]) 即可按批次推进故事</pre></div>
+        <div class="callout note"><b>同一份数据的两种喂法：</b>把 <code>SELECT … FROM v_story_map</code> 的结果导出成 GeoJSON 内联，即离线"双击即用版"；放到接口后按需取，即"部署版"。故事属性始终住在数据库里，前端只是选择何时把它请出来。</div>
+      </div>
+    </section>
+
+    <!-- 9 DELIVER -->
+    <section class="sec" id="deliver">
+      <div class="sechead"><span class="idx">09</span><h2>成果物与后续扩展</h2></div>
+      <div class="card">
+        <h4 class="inl">本设计交付</h4>
+        <ul class="dot">
+          <li>一套<b>故事层数据模型</b>：1 张主体表 + 4 张字典 + 3 张内容表 + 3 张联系表 + 富化视图。</li>
+          <li><b>数据字典</b>（§4）与<b>可执行 DDL/示例数据</b>（§6），能增量挂到 <code>hakka_sample.sql</code>。</li>
+          <li><b>四条真实迁徙故事语料</b>（§5），含动因、人物、遗产、出处、置信度、JSONB 弹性属性。</li>
+          <li><b>质量治理脚本</b>（§7）与<b>地图融合方案</b>（§8），直接接 <code>fusion_demo.html</code>。</li>
+        </ul>
+        <h4 class="inl">值得继续做的扩展</h4>
+        <div class="grid g3">
+          <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b style="color:var(--zhu)">多语种</b><p style="font-size:13.5px;margin:4px 0 0">加 <code>i18n_story(story_id,lang,title,narrative)</code>，主表零改动，服务海外客家与传播。</p></div>
+          <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b style="color:var(--zhu)">图像/影音</b><p style="font-size:13.5px;margin:4px 0 0">遗产与故事挂 <code>media</code> 表（图/音/视频+IIIF 清单），支持土楼、围屋影像叙事。</p></div>
+          <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b style="color:var(--zhu)">知识图谱</b><p style="font-size:13.5px;margin:4px 0 0">人物—事件—地点—遗产已是天然实体与关系，可导出到知识图谱/迁徙网络图。</p></div>
+          <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b style="color:var(--zhu)">众包审核流</b><p style="font-size:13.5px;margin:4px 0 0">用 <code>reviewed_at/reviewer</code> 做"学生投稿→教师审核→发布"的状态机，契合教学。</p></div>
+          <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b style="color:var(--zhu)">族谱接入</b><p style="font-size:13.5px;margin:4px 0 0"><code>source_reference.doc_type='族谱'</code> 承接各姓家谱，支撑"数字人文"式世系—迁徙对齐。</p></div>
+          <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><b style="color:var(--zhu)">时间标准化</b><p style="font-size:13.5px;margin:4px 0 0">引入年号↔公元映射字典，把"顺治十八年"自动换算 <code>time_start</code>，时间轴更精确。</p></div>
+        </div>
+        <div class="callout tip"><b>一句话收束：</b>空间数据让地图"站得住"，属性数据让地图"讲得动"。把故事内容像设计几何一样认真建模——受控词表、多态关联、可追溯出处、半结构化留白——你得到的不只是一张会动的图，而是一座<b>可查询、可扩展、可信的"迁徙记忆库"</b>。</div>
+      </div>
+    </section>
+
+    <footer class="end">
+      <p>本说明为"客家迁徙故事地图"项目的属性数据设计文档，与同目录下的 <code>样例数据_PostGIS与JSON_20260830/hakka_sample.sql</code>（空间+属性骨架） 和 <code>学生实验指导_两门课_20260830</code> 形成配套。</p>
+      <p>文中历史语料参考罗香林《客家研究导论》《客家源流考》、地方志（《梅州志》《嘉应州志》《宁化县志》《长汀县志》）、UNESCO 世界遗产 / 世界记忆名录公开条目与地方非遗名录；教学演示用途，正式项目请以权威史料核对。</p>
+    </footer>
+  </main>
+</div>
+<button class="toplink" id="topBtn">↑</button>
+<script>
+(function(){
+  var toc=document.getElementById('toc'),btn=document.getElementById('menuBtn'),scrim=document.getElementById('scrim');
+  if(btn)btn.onclick=function(){toc.classList.toggle('open');scrim.classList.toggle('open');};
+  if(scrim)scrim.onclick=function(){toc.classList.remove('open');scrim.classList.remove('open');};
+  toc.addEventListener('click',function(e){if(e.target.closest('a')&&innerWidth<=960){toc.classList.remove('open');scrim.classList.remove('open');}});
+  document.querySelectorAll('.code').forEach(function(b){var pre=b.querySelector('pre'),bar=b.querySelector('.bar');if(!pre||!bar)return;var c=document.createElement('button');c.className='copy';c.textContent='复制';c.onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(pre.innerText).then(function(){c.textContent='已复制';c.classList.add('done');setTimeout(function(){c.textContent='复制';c.classList.remove('done');},1300);});};bar.appendChild(c);});
+  var links=[].slice.call(document.querySelectorAll('.toc a.item')),map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('active');});var a=map[e.target.id];if(a)a.classList.add('active');}});},{rootMargin:'-10% 0px -80% 0px'});
+  document.querySelectorAll('section.sec').forEach(function(s){if(map[s.id])obs.observe(s);});
+  var top=document.getElementById('topBtn');addEventListener('scroll',function(){top.classList.toggle('show',scrollY>600);});top.onclick=function(){scrollTo({top:0,behavior:'smooth'});};
+})();
+</script>
+</body>
+</html>

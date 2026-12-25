@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2.8 分区存储：按地理位置切分 · 3D 手账原理动画</title>
+  <script src="../assets/tailwind-3.4.17.js"></script>
+  <style>
+    :root {
+      --paper-bg: #FBF6EC;
+      --paper-card: #FFFDF8;
+      --desk-bg: #EAE0CF;
+      --ink: #3B281B;
+      --ink-soft: #6B4E3B;
+      --accent: #C97D3D;
+      --accent-soft: #FCEFD9;
+      --line-soft: #DFD2BE;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image:
+        radial-gradient(rgba(123, 75, 42, 0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #EFE6D5 0%, #E4D7C1 100%);
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "Kaiti SC", "PingFang SC", "Microsoft YaHei", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-hand { font-family: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif; }
+    .font-script { font-family: "Caveat", "Georgia", cursive; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .journal-sheet {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(110, 82, 58, 0.17) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 2px solid #D8C7AE;
+      box-shadow: 0 14px 36px rgba(59, 40, 27, 0.12), 0 2px 6px rgba(59, 40, 27, 0.08), inset 0 0 40px rgba(215, 193, 160, 0.24);
+      position: relative;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+    .sketch-box {
+      background: var(--paper-card);
+      border: 1.8px solid var(--ink);
+      border-radius: 14px 18px 15px 17px / 16px 14px 18px 15px;
+      box-shadow: 3px 3px 0px rgba(59, 40, 27, 0.12);
+    }
+    .sketch-box-soft {
+      background: #FDF9F0;
+      border: 1.5px dashed #B99F82;
+      border-radius: 12px 14px 12px 15px;
+    }
+    .washi-tape {
+      position: absolute; height: 20px; width: 88px; opacity: 0.82; pointer-events: none; z-index: 10;
+      box-shadow: 0 1px 3px rgba(59, 40, 27, 0.1);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 25%, 96% 52%, 100% 78%, 97% 100%, 2% 98%, 0% 72%, 4% 48%, 0% 22%);
+    }
+    .washi-sage { background: repeating-linear-gradient(45deg, rgba(126,154,116,.72), rgba(126,154,116,.72) 6px, rgba(154,180,144,.78) 6px, rgba(154,180,144,.78) 12px); }
+    .washi-amber { background: repeating-linear-gradient(-45deg, rgba(217,155,92,.65), rgba(217,155,92,.65) 7px, rgba(232,182,127,.72) 7px, rgba(232,182,127,.72) 14px); }
+    .washi-terra { background: repeating-linear-gradient(45deg, rgba(198,102,82,.62), rgba(198,102,82,.62) 6px, rgba(214,128,109,.70) 6px, rgba(214,128,109,.70) 12px); }
+    .washi-slate { background: repeating-linear-gradient(-45deg, rgba(74,114,130,.58), rgba(74,114,130,.58) 6px, rgba(105,145,161,.65) 6px, rgba(105,145,161,.65) 12px); }
+
+    .notebook-rings { display: none; }
+    @media (min-width: 1024px) {
+      .notebook-rings {
+        display: flex; flex-direction: column; justify-content: space-evenly;
+        position: absolute; left: -13px; top: 28px; bottom: 28px; width: 24px; pointer-events: none; z-index: 20;
+      }
+      .ring-item {
+        width: 24px; height: 11px; border-radius: 999px; border: 2.2px solid #5B4331;
+        background: linear-gradient(90deg, #9A7D63 0%, #D9C4AA 45%, #6A4F3B 100%);
+        box-shadow: 0 2px 3px rgba(59, 40, 27, 0.25);
+      }
+    }
+    .step-tab {
+      transition: all 0.2s ease; border: 1.6px solid #CDBBA2; background: #F7EFE0; color: #6B4E3B; cursor: pointer;
+    }
+    .step-tab:hover { border-color: var(--ink); background: #FFF9EE; transform: translateY(-1px); }
+    .step-tab.active {
+      background: #FFFDF8; border: 2px solid var(--ink); color: var(--ink);
+      box-shadow: 2.5px 2.5px 0 rgba(59, 40, 27, 0.16); transform: translateY(-1px);
+    }
+    .sketch-btn {
+      border: 1.8px solid var(--ink); background: #FFFDF8; color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(59, 40, 27, 0.16); transition: all 0.15s ease; cursor: pointer; text-decoration: none;
+    }
+    .sketch-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(59, 40, 27, 0.2); background: #FFF7E8; }
+    .sketch-btn.primary { background: #3B281B; color: #FFFDF8; }
+    .sketch-btn.primary:hover:not(:disabled) { background: #523928; }
+    .sketch-btn.active-pill { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+
+    input[type="range"].journal-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      border-radius: 999px; background: #E8DBC5; border: 1.4px solid #8A6F56; outline: none;
+    }
+    input[type="range"].journal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #3B281B; cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 rgba(59, 40, 27, 0.25);
+    }
+    .canvas-stage {
+      background: radial-gradient(circle at 50% 35%, rgba(255, 253, 248, 0.96) 0%, rgba(247, 239, 224, 0.92) 72%, rgba(238, 227, 208, 0.88) 100%);
+      border: 1.5px solid #D2C0A6; border-radius: 12px; position: relative; overflow: hidden;
+      cursor: grab; user-select: none; touch-action: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+    .formula-block {
+      font-family: "Times New Roman", "Noto Serif SC", serif;
+      background: #FBF5E8; border: 1.4px solid #D7C5AC; border-radius: 10px; padding: 10px 12px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .journal-sheet { box-shadow: none !important; border: 1px solid #ccc !important; }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-6">
+  <main class="journal-sheet rounded-[22px] p-4 sm:p-6 lg:pl-10 lg:pr-7">
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#D6C4AA]">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl border-2 border-[#3B281B] flex items-center justify-center shadow-[2px_2px_0_rgba(59,40,27,0.18)] shrink-0" style="background: var(--accent-soft);">
+          <span class="font-hand text-lg font-bold" style="color: var(--accent);">2.8</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-baseline gap-2">
+            <h1 class="font-hand text-2xl sm:text-3xl tracking-wide text-[#3B281B]">分区存储：按地理位置切分</h1>
+            <span class="font-script text-lg sm:text-xl font-bold" style="color: var(--accent);">Spatial Partitioning & Sharding (大纲 2.3)</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#6B4E3B] mt-0.5">全国大表按区域切分 4 块 3D 分区 × 区内查询秒回 vs 跨区查询扇出代价对撞</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <a href="全册导航.html" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">← 全册导航</a>
+        <button id="btnAutoPlay" class="sketch-btn active-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">自动连播：开</button>
+        <button id="btnReplay" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">↺ 重播流程</button>
+      </div>
+    </header>
+
+    <!-- 5 Step Tabs -->
+    <nav id="stepNav" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-4" aria-label="原理步骤导航"></nav>
+
+    <!-- Main 2-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="sketch-box p-3.5 sm:p-4 relative">
+          <div class="washi-tape washi-amber -top-2.5 left-1/2 -translate-x-1/2 -rotate-1"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-[#FFFDF8]" style="background: var(--accent);">STEP 01</span>
+              <h2 id="stageTitle" class="font-hand text-lg sm:text-xl text-[#3B281B]"></h2>
+            </div>
+            <div id="stageTelemetry" class="mono text-xs px-2.5 py-1 rounded-lg bg-[#EDF4F7] border border-[#B5CDD7] text-[#355A68]"></div>
+          </div>
+
+          <div id="canvasWrap" class="canvas-stage w-full h-[380px] sm:h-[420px]">
+            <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-2.5 left-3 text-[11px] text-[#6B4E3B] bg-[#FFFDF8]/85 px-2.5 py-1 rounded-lg border border-[#D8C7AE] pointer-events-none">
+              🖱️ 拖拽旋转 3D 沙盘 · 滚轮缩放
+            </div>
+            <button id="btnResetCam" class="absolute bottom-2.5 right-3 text-[11px] px-2.5 py-1 rounded-lg bg-[#FFFDF8]/90 border border-[#8A6F56] text-[#3B281B] hover:bg-[#FCEAD9] cursor-pointer">
+              重置视角
+            </button>
+          </div>
+
+          <div class="mt-3">
+            <div id="timelineLabels" class="flex items-center justify-between text-[11px] text-[#6B4E3B] mb-1 px-0.5"></div>
+            <div id="progressTrack" class="h-2.5 w-full rounded-full bg-[#EFE5D3] border border-[#B99F82] overflow-hidden cursor-pointer relative">
+              <div id="progressFill" class="h-full transition-[width] duration-75" style="width: 10%; background: linear-gradient(90deg, var(--accent), #C97D3D, #6E8F64);"></div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div class="flex items-center gap-2">
+              <button id="btnPrev" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">‹ 上一步</button>
+              <button id="btnPlayPause" class="sketch-btn primary px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">⏸ 暂停演示</button>
+              <button id="btnNext" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">下一步 ›</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[#6B4E3B]">视角：</span>
+              <button class="sketch-btn active-pill px-2.5 py-1 rounded-lg view-btn" data-view="iso">立体等轴</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="top">俯视平面</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="side">侧视剖面</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Left: Concrete Comparison / Status Cards -->
+        <div class="sketch-box p-4 relative">
+          <div class="washi-tape washi-slate -top-2.5 left-8 rotate-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 id="ledgerTitle" class="font-hand text-lg text-[#3B281B]">实时结构状态对照卡</h3>
+            <span id="ledgerBadge" class="mono text-xs px-2 py-0.5 rounded bg-[#FAF1E2] border border-[#D4BD9C] text-[#8C4D27]"></span>
+          </div>
+          <div id="ledgerGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Right 5 cols -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Principle Card -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-amber -top-2.5 right-8 rotate-2"></div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 id="cardTitle" class="font-hand text-xl text-[#3B281B]"></h3>
+            <span id="cardTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border" style="background: var(--accent-soft); color: var(--accent); border-color: var(--accent);"></span>
+          </div>
+          <p id="cardIntro" class="text-sm leading-relaxed text-[#4E3829] mb-3"></p>
+          <ul id="cardBullets" class="space-y-1.5 text-xs sm:text-[13px] text-[#5B4231] list-none p-0 m-0"></ul>
+          <div id="cardTip" class="mt-3 p-2.5 sketch-box-soft text-xs text-[#6B4E3B] leading-relaxed"></div>
+        </div>
+
+        <!-- Interactive Lab & Classroom Quiz -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-sage -top-2.5 left-10 -rotate-2"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-hand text-xl text-[#3B281B]">交互参数实验台</h3>
+            <span class="mono text-[11px] text-[#6B4E3B]">跨区查询代价实时演算</span>
+          </div>
+
+          <!-- Slider -->
+          <div class="mb-3.5">
+            <div class="flex justify-between items-baseline text-xs sm:text-sm mb-1">
+              <span id="sliderLabel" class="font-semibold text-[#3B281B]"></span>
+              <span id="sliderVal" class="mono font-bold text-base" style="color: var(--accent);"></span>
+            </div>
+            <input id="slParam" type="range" class="journal-slider" />
+            <div id="sliderHints" class="flex justify-between text-[11px] text-[#7D634E] mt-1"></div>
+          </div>
+
+          <!-- Mode Buttons -->
+          <div class="mb-3.5">
+            <div id="modePrompt" class="text-xs font-semibold text-[#3B281B] mb-1.5"></div>
+            <div id="modeBtns" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Classroom Prediction Quiz -->
+          <div class="p-2.5 rounded-xl bg-[#FAF4E8] border border-dashed border-[#C7B296]">
+            <div id="quizQ" class="text-xs font-bold text-[#3B281B] mb-1.5"></div>
+            <div id="quizOpts" class="flex flex-wrap items-center gap-2"></div>
+            <div id="quizFeedback" class="text-xs text-[#6B4E3B] mt-1.5">点击选项检验你的直觉</div>
+          </div>
+        </div>
+
+        <!-- Live Math / Quantitative Formula Block -->
+        <div class="sketch-box p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="font-hand text-xl text-[#3B281B]">原理演算与定量指标</h3>
+            <span class="mono text-[11px] text-[#4A7282]">实时同步参数</span>
+          </div>
+          <div id="kpiGrid" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
+          <div id="formulaBox" class="formula-block text-xs sm:text-[13px] space-y-1.5 text-[#3B281B]"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (function() {
+    const CONFIG = {"steps": [{"short": "单表瓶颈", "sub": "亿级要素卡顿", "stageTitle": "全国 1 亿栋建筑塞进一张表，查询和维护全卡死！", "cardTitle": "01 为什么要按地理位置切分？", "tag": "性能痛点", "intro": "当表体积突破百 GB，单棵索引树过深、备份极慢。把全国数据按地理区域切分成华北、华东、华南、西部 4 个物理分区，查询就能“只翻对应那本账”！", "bullets": ["• <b>分区裁剪（Pruning）</b>：查华东建筑时，直接跳过华北/华南/西部 75% 的磁盘数据。", "• <b>并行加速</b>：多个分区可分布在不同磁盘甚至不同服务器上并行读写。"], "tip": "💡 观察 3D 沙盘中被切分成 4 块独立台座的区域分区！"}, {"short": "区内命中", "sub": "单分区极速裁剪", "stageTitle": "理想情况：查询框完全落在“华东区”，跳过 3/4 数据！", "cardTitle": "02 单分区命中：分区裁剪威力全开", "tag": "最佳工况", "intro": "当用户的地图视口或查询范围完全位于单个分区内部时，数据库引擎瞬间排除其余 3 个分区，只扫描 25% 的数据量！", "bullets": ["• <b>扫描比例</b>：仅扫描 1/4（25%）分区。", "• <b>无跨区合并</b>：结果直接返回，零网络协调开销。"], "tip": "💡 把右侧“查询框位置”滑块拖到最左侧，体验单分区命中的绿色极速状态！"}, {"short": "跨区代价", "sub": "压线触发多区扫描", "stageTitle": "真实痛点：查询框正好压在省界线上，触发跨区扫描！", "cardTitle": "03 跨区查询的“扇出代价”", "tag": "跨区对撞", "intro": "如果查询框横跨 2 个甚至 4 个分区的交界处，数据库必须同时向多个分区派发子查询，再汇总去重——网络延迟与扫描量成倍上升！", "bullets": ["• <b>跨 2 区</b>：扫描量翻倍至 50%，增加合并排序开销。", "• <b>压十字中心（跨 4 区）</b>：分区裁剪完全失效，退化为 100% 全扫！"], "tip": "💡 拖动滑块把红色查询框移到正中央（50%），亲眼看 4 个分区同时亮起红灯！"}, {"short": "热点倾斜", "sub": "东部密·西部疏", "stageTitle": "隐形陷阱：按面积均分会导致“东部挤爆、西部空转”", "cardTitle": "04 数据倾斜（Data Skew）问题", "tag": "工程陷阱", "intro": "中国人口与建筑高度集中在东部沿海。如果机械按经纬度等面积切分，华东分区可能塞满 60% 数据，而西部只有 5%，导致负载严重不均！", "bullets": ["• <b>解决之道</b>：按“数据量均衡”或业务热区动态划定分区边界（如城市群单独分区）。", "• <b>与四叉树呼应</b>：类似四叉树密集处细切、稀疏处粗切的思想。"], "tip": "💡 切换“切分策略”，对比“按地理均分”与“按热点均衡切分”的负载差异！"}, {"short": "设计心法", "sub": "选好分区键", "stageTitle": "分区键选得好，查询提速 10 倍；选得差，处处跨区", "cardTitle": "05 空间分区的黄金法则", "tag": "设计总结", "intro": "分区边界应尽量沿着“业务查询极少跨越的自然界线”（如省界、山脉、大江）切分，切忌把繁华市中心一刀劈成两半！", "bullets": ["• <b>高内聚</b>：90% 以上的日常查询应落在单个分区内。", "• <b>易运维</b>：历史分区可直接归档卸载，不影响热区业务。"], "tip": "💡 自由拖动滑块移动查询框，观察跨区数量如何实时牵动查询耗时！"}], "slider": {"label": "移动查询框位置（左→中→右）", "min": 0, "max": 100, "step": 5, "init": 50, "hints": ["0% 华东区内", "50% 压十字中心(跨4区)", "100% 华南区内"]}, "modePrompt": "切换查询框尺寸规模：", "modes": [{"title": "小型本地查", "sub": "易落单分区"}, {"title": "中型跨界查", "sub": "易跨2~4分区"}, {"title": "全局大范围", "sub": "触发全分区"}], "quiz": {"q": "空间数据库按地理区域分区后，若一个查询框恰好压在 4 个分区的十字交点上，会发生什么？", "options": ["数据库自动拒绝查询", "触发 4 个分区同时扫描与结果合并（裁剪失效）", "只扫描面积最大的那个分区"], "answer": 1, "explain": "查询范围与所有 4 个分区均相交，引擎必须扇出查询 4 个分区并合并结果，产生明显的跨区代价。"}};
+
+    // ============================================================
+    // Zero-WebGL INK3D Canvas 2D Software 3D Engine
+    // ============================================================
+    class Ink3D {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.yaw = -0.62;
+        this.pitch = 0.58;
+        this.zoom = 1.02;
+        this.items = [];
+      }
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.clientWidth || 640;
+        const h = this.canvas.clientHeight || 400;
+        if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+          this.canvas.width = Math.round(w * dpr);
+          this.canvas.height = Math.round(h * dpr);
+        }
+        this.w = w; this.h = h;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      project(x, y, z) {
+        const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+        const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+        const rz = z - 0.35;
+        const py = ry * cp - rz * sp;
+        const pz = ry * sp + rz * cp;
+        const dist = 4.8;
+        const persp = dist / (dist + py);
+        const scale = Math.min(this.w, this.h) * 0.43 * this.zoom * persp;
+        return { sx: this.w * 0.5 + rx * scale, sy: this.h * 0.56 - pz * scale, depth: py, scale };
+      }
+      clear() { this.items.length = 0; this.ctx.clearRect(0, 0, this.w, this.h); }
+      poly(pts, opts = {}) {
+        const proj = pts.map(p => this.project(p[0], p[1], p[2]));
+        const depth = proj.reduce((s, p) => s + p.depth, 0) / proj.length + (opts.bias || 0);
+        this.items.push({ kind: 'poly', proj, depth, opts });
+      }
+      line(a, b, opts = {}) {
+        const pa = this.project(a[0], a[1], a[2]), pb = this.project(b[0], b[1], b[2]);
+        this.items.push({ kind: 'line', pa, pb, depth: (pa.depth + pb.depth) * 0.5 + (opts.bias || 0), opts });
+      }
+      dot(p, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'dot', pp, depth: pp.depth + (opts.bias || 0), opts });
+      }
+      text(p, str, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'text', pp, str, depth: pp.depth + (opts.bias || -0.25), opts });
+      }
+      box(cx, cy, z0, sx, sy, sz, colors = {}) {
+        const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z1 = z0 + sz;
+        const stroke = colors.stroke || '#3B281B';
+        const lw = colors.lw || 1.0;
+        const bias = colors.bias || 0;
+        this.poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], { fill: colors.top || '#E9C49A', stroke, lw, bias });
+        if (sz > 0.01) {
+          this.poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+          this.poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+        }
+      }
+      ring(cx, cy, z, r, segs, opts = {}) {
+        const pts = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]);
+        }
+        this.poly(pts, opts);
+      }
+      slab() {
+        this.poly([[-1.02,-1.02,-0.07],[1.02,-1.02,-0.07],[1.02,1.02,-0.07],[-1.02,1.02,-0.07]], { fill: '#E5D6BE', stroke: '#8E7358', lw: 1.4, bias: 0.5 });
+        this.poly([[-0.96,-0.96,0],[0.96,-0.96,0],[0.96,0.96,0],[-0.96,0.96,0]], { fill: '#FBF5E8', stroke: '#3B281B', lw: 1.6, bias: 0.45 });
+      }
+      flush() {
+        this.items.sort((a, b) => b.depth - a.depth);
+        const ctx = this.ctx;
+        for (const it of this.items) {
+          if (it.kind === 'poly') {
+            const { proj, opts } = it;
+            ctx.beginPath();
+            proj.forEach((p, idx) => idx ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy));
+            ctx.closePath();
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) {
+              ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.2;
+              if (opts.dash) ctx.setLineDash(opts.dash);
+              ctx.stroke();
+              if (opts.dash) ctx.setLineDash([]);
+            }
+          } else if (it.kind === 'line') {
+            const { pa, pb, opts } = it;
+            ctx.beginPath();
+            ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
+            ctx.strokeStyle = opts.stroke || '#3B281B'; ctx.lineWidth = opts.lw || 1.5; ctx.lineCap = 'round';
+            if (opts.dash) ctx.setLineDash(opts.dash);
+            ctx.stroke();
+            if (opts.dash) ctx.setLineDash([]);
+          } else if (it.kind === 'dot') {
+            const { pp, opts } = it;
+            ctx.beginPath();
+            ctx.arc(pp.sx, pp.sy, opts.r || 4.8, 0, Math.PI * 2);
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.5; ctx.stroke(); }
+          } else if (it.kind === 'text') {
+            const { pp, str, opts } = it;
+            ctx.font = opts.font || '600 10.5px "Noto Serif SC", sans-serif';
+            const align = opts.anchor === 'middle' ? 'center' : (opts.anchor || 'center');
+            ctx.textAlign = align;
+            ctx.textBaseline = 'middle';
+            if (opts.bg) {
+              const m = ctx.measureText(str);
+              const pw = m.width + 10, ph = 18;
+              const bx = align === 'center' ? pp.sx - pw / 2 : (align === 'left' ? pp.sx - 4 : pp.sx - pw + 4);
+              ctx.fillStyle = opts.bg;
+              ctx.beginPath(); ctx.roundRect(bx, pp.sy - ph / 2, pw, ph, 5); ctx.fill();
+              if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1.1; ctx.stroke(); }
+            }
+            ctx.fillStyle = opts.color || '#3B281B';
+            ctx.fillText(str, pp.sx, pp.sy);
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // Chapter-Specific 3D Scene & Quantitative Evaluator
+    // ============================================================
+    
+    function computeMetrics(st) {
+      const pos = st.param / 100; // 0..1
+      const half = st.mode === 0 ? 0.16 : (st.mode === 1 ? 0.28 : 0.45);
+      const qx = -0.55 + pos * 1.1;
+      const qy = -0.35 + pos * 0.7;
+      // 4 quadrants around (0,0)
+      const hitNW = (qx - half < 0) && (qy + half > 0);
+      const hitNE = (qx + half > 0) && (qy + half > 0);
+      const hitSW = (qx - half < 0) && (qy - half < 0);
+      const hitSE = (qx + half > 0) && (qy - half < 0);
+      const hits = (hitNW?1:0)+(hitNE?1:0)+(hitSW?1:0)+(hitSE?1:0);
+      const ms = (hits * 18 + (hits > 1 ? (hits - 1) * 14 : 0)).toFixed(0);
+      const pruned = (4 - hits) * 25;
+      return {
+        telemetry: `命中 ${hits}/4 分区 · 裁剪跳过 ${pruned}% · ${ms}ms`,
+        sliderText: `X=${Math.round(pos*100)}%`,
+        ledgerBadge: hits===1 ? '✓ 单分区极速命中' : `⚠ 跨 ${hits} 分区扇出合并`,
+        kpis: [
+          {label:'命中分区数', val:`${hits} / 4`, bg:hits===1?'#EFF5EC':'#FDF2EF', bd:hits===1?'#C7D9C0':'#E2A898', col:hits===1?'#2D5A27':'#C25943'},
+          {label:'跳过数据量', val:`${pruned}%`, bg:'#EEF4F7', bd:'#C3D8E0', col:'#355A68'},
+          {label:'预估耗时', val:`${ms} ms`, bg:'#FAF3E6', bd:'#E0CEB4', col:'#9E6B24'}
+        ],
+        formulas: [
+          `<b>1. 分区裁剪率：</b><span class="mono">Pruned = (4 - ${hits}) / 4 = ${pruned}%</span>`,
+          `<b>2. 跨区合并开销：</b><span class="mono">T = ${hits}×18ms(扫描) + ${hits>1?(hits-1)*14:0}ms(跨区合并) = ${ms}ms</span>`,
+          '<b>3. 切分原则：</b>避开城市核心区切刀，让高频查询尽量落在单一分区内。'
+        ],
+        cards: [
+          {title:'单区命中 (1/4)', tag:'最理想', val:'18 ms', desc:'跳过 75% 数据，零跨区协调开销，性能最高。', status: hits===1?'win':'mid'},
+          {title:'跨两区 (2/4)', tag:'中等开销', val:'50 ms', desc:'压在边界线上，需查两区并做结果去重合并。', status: hits===2?'mid':'mid'},
+          {title:'压十字中心 (4/4)', tag:'裁剪失效', val:'114 ms', desc:'4 个分区全亮红灯，退化为全库扫描+汇总！', status: hits>=3?'no':'mid'}
+        ]
+      };
+    }
+    function renderScene(E, st, now) {
+      const pos = st.param / 100;
+      const half = st.mode === 0 ? 0.16 : (st.mode === 1 ? 0.28 : 0.45);
+      const qx = -0.55 + pos * 1.1;
+      const qy = -0.35 + pos * 0.7;
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
+
+      const shards = [
+        {name:'西北分区', cx:-0.48, cy: 0.48, hit:(qx-half<0)&&(qy+half>0)},
+        {name:'华北分区', cx: 0.48, cy: 0.48, hit:(qx+half>0)&&(qy+half>0)},
+        {name:'西南分区', cx:-0.48, cy:-0.48, hit:(qx-half<0)&&(qy-half<0)},
+        {name:'华南分区', cx: 0.48, cy:-0.48, hit:(qx+half>0)&&(qy-half<0)}
+      ];
+      shards.forEach(s => {
+        const h = s.hit ? 0.16 : 0.08;
+        E.box(s.cx, s.cy, 0, 0.86, 0.86, h, {
+          top: s.hit ? '#E89B7C' : '#E7DEC9',
+          front: s.hit ? '#C25943' : '#C8B99E',
+          side: s.hit ? '#9B3E2B' : '#A8987E',
+          stroke: '#3B281B', lw: s.hit ? 1.8 : 1.0
+        });
+        E.text([s.cx, s.cy, h+0.07], s.hit ? `${s.name} (扫描中)` : `${s.name} (跳过)`, {
+          bg: s.hit?'#C25943':'#FFFDF8', color: s.hit?'#FFFDF8':'#7D634E', border:'#3B281B'
+        });
+      });
+
+      // Floating 3D Query Window
+      const qz = 0.44;
+      E.poly([[qx-half,qy-half,qz],[qx+half,qy-half,qz],[qx+half,qy+half,qz],[qx-half,qy+half,qz]], {
+        fill:`rgba(74,114,130,${0.22+0.1*pulse})`, stroke:'#2B5B73', lw:2.6
+      });
+      [[qx-half,qy-half],[qx+half,qy-half],[qx+half,qy+half],[qx-half,qy+half]].forEach(([px,py]) => {
+        E.line([px,py,qz],[px,py,0.16], {stroke:'rgba(43,91,115,0.55)', dash:[3,3], lw:1.3});
+      });
+      E.text([qx, qy, qz+0.08], '空间查询框', {bg:'#2B5B73', color:'#FFFDF8'});
+    }
+    
+
+    // ============================================================
+    // State, UI Sync & Event Loop
+    // ============================================================
+    const state = {
+      step: 0,
+      stepTime: 0,
+      playing: true,
+      autoContinue: true,
+      param: CONFIG.slider.init,
+      mode: 0,
+      targetYaw: -0.62,
+      targetPitch: 0.58
+    };
+
+    const canvas = document.getElementById('sceneCanvas');
+    const engine = new Ink3D(canvas);
+
+    // Build Step Tabs & Timeline Labels
+    const navEl = document.getElementById('stepNav');
+    const tlEl = document.getElementById('timelineLabels');
+    CONFIG.steps.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5' + (idx === 0 ? ' active' : '');
+      btn.dataset.step = idx;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0">${idx+1}</span>
+        <div class="min-w-0"><div class="font-hand text-base leading-tight truncate">${s.short}</div>
+        <div class="text-[11px] opacity-75 truncate">${s.sub}</div></div>`;
+      btn.addEventListener('click', () => setStep(idx));
+      navEl.appendChild(btn);
+
+      const sp = document.createElement('span');
+      sp.textContent = `0${idx+1} ${s.short}`;
+      tlEl.appendChild(sp);
+    });
+
+    // Build Slider
+    const sl = document.getElementById('slParam');
+    sl.min = CONFIG.slider.min; sl.max = CONFIG.slider.max; sl.step = CONFIG.slider.step; sl.value = CONFIG.slider.init;
+    document.getElementById('sliderLabel').textContent = CONFIG.slider.label;
+    document.getElementById('sliderHints').innerHTML = CONFIG.slider.hints.map(h => `<span>${h}</span>`).join('');
+    sl.addEventListener('input', (e) => { state.param = Number(e.target.value); syncUI(); });
+
+    // Build Mode Buttons
+    document.getElementById('modePrompt').textContent = CONFIG.modePrompt;
+    const modeBox = document.getElementById('modeBtns');
+    CONFIG.modes.forEach((m, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2 py-1.5 rounded-xl text-left mode-btn' + (idx === 0 ? ' active-pill' : '');
+      b.innerHTML = `<div class="font-bold text-xs">${m.title}</div><div class="text-[10px] opacity-80">${m.sub}</div>`;
+      b.addEventListener('click', () => {
+        state.mode = idx;
+        if (typeof m.val === 'number') { state.param = m.val; sl.value = m.val; }
+        document.querySelectorAll('.mode-btn').forEach((x, i) => x.classList.toggle('active-pill', i === idx));
+        syncUI();
+      });
+      modeBox.appendChild(b);
+    });
+
+    // Build Quiz
+    document.getElementById('quizQ').textContent = '📝 课堂先猜：' + CONFIG.quiz.q;
+    const qBox = document.getElementById('quizOpts');
+    CONFIG.quiz.options.forEach((opt, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt';
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.quiz-opt').forEach(x => x.classList.toggle('active-pill', x === b));
+        const fb = document.getElementById('quizFeedback');
+        if (idx === CONFIG.quiz.answer) {
+          fb.innerHTML = `<b class="text-[#2D5A27]">✓ 猜对了！</b>${CONFIG.quiz.explain}`;
+        } else {
+          fb.innerHTML = `<b class="text-[#B83B28]">✗ 再看 3D 演示：</b>${CONFIG.quiz.explain}`;
+        }
+      });
+      qBox.appendChild(b);
+    });
+
+    function syncUI() {
+      const st = CONFIG.steps[state.step];
+      const metrics = computeMetrics(state);
+
+      document.getElementById('stageBadge').textContent = `STEP 0${state.step + 1}`;
+      document.getElementById('stageTitle').textContent = st.stageTitle;
+      document.getElementById('stageTelemetry').textContent = metrics.telemetry;
+
+      document.getElementById('cardTitle').textContent = st.cardTitle;
+      document.getElementById('cardTag').textContent = st.tag;
+      document.getElementById('cardIntro').textContent = st.intro;
+      document.getElementById('cardBullets').innerHTML = st.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('cardTip').textContent = st.tip;
+
+      document.getElementById('sliderVal').textContent = metrics.sliderText;
+      document.getElementById('ledgerBadge').textContent = metrics.ledgerBadge;
+
+      document.getElementById('kpiGrid').innerHTML = metrics.kpis.map(k => `
+        <div class="p-2 rounded-xl border" style="background:${k.bg};border-color:${k.bd};">
+          <div class="text-[11px] text-[#6B4E3B]">${k.label}</div>
+          <div class="mono text-base font-bold" style="color:${k.col};">${k.val}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('formulaBox').innerHTML = metrics.formulas.map(f => `<div>${f}</div>`).join('');
+
+      document.getElementById('ledgerGrid').innerHTML = metrics.cards.map(c => {
+        const hi = c.status === 'win';
+        const no = c.status === 'no';
+        const cls = hi ? 'bg-[#EEF6EC] border-[#537A4B]' : (no ? 'bg-[#FDF2EF] border-[#D99B8C]' : 'bg-[#FAF6EC] border-[#DFD2BE]');
+        const tcls = hi ? 'bg-[#537A4B] text-[#FFFDF8]' : (no ? 'bg-[#FCE3DC] text-[#A23824]' : 'bg-[#EFE5D3] text-[#6B4E3B]');
+        return `<div class="p-2.5 rounded-xl border ${cls}">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="font-bold text-[#3B281B]">${c.title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${tcls}">${c.tag}</span>
+          </div>
+          <div class="mono text-sm font-bold text-[#355A68] mb-1">${c.val}</div>
+          <div class="text-[11px] text-[#5B4231] leading-snug">${c.desc}</div>
+        </div>`;
+      }).join('');
+
+      document.querySelectorAll('.step-tab').forEach((btn, idx) => {
+        const active = idx === state.step;
+        btn.classList.toggle('active', active);
+        const dot = btn.querySelector('span');
+        dot.style.background = active ? 'var(--accent)' : '#E8DAC5';
+        dot.style.color = active ? '#FFFDF8' : '#6B4E3B';
+      });
+    }
+
+    function setStep(idx) {
+      state.step = Math.max(0, Math.min(CONFIG.steps.length - 1, idx));
+      state.stepTime = 0;
+      syncUI();
+    }
+
+    document.getElementById('btnPrev').addEventListener('click', () => setStep(state.step - 1));
+    document.getElementById('btnNext').addEventListener('click', () => setStep(state.step + 1));
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? '⏸ 暂停演示' : '▶ 继续演示';
+    });
+    document.getElementById('btnAutoPlay').addEventListener('click', (e) => {
+      state.autoContinue = !state.autoContinue;
+      e.currentTarget.textContent = `自动连播：${state.autoContinue ? '开' : '关'}`;
+      e.currentTarget.classList.toggle('active-pill', state.autoContinue);
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      state.playing = true;
+      document.getElementById('btnPlayPause').textContent = '⏸ 暂停演示';
+      setStep(0);
+    });
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b === btn));
+        const v = btn.dataset.view;
+        if (v === 'top') { state.targetYaw = 0; state.targetPitch = 1.48; }
+        else if (v === 'side') { state.targetYaw = -0.18; state.targetPitch = 0.24; }
+        else { state.targetYaw = -0.62; state.targetPitch = 0.58; }
+      });
+    });
+
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      state.targetYaw = -0.62; state.targetPitch = 0.58; engine.zoom = 1.02;
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b.dataset.view === 'iso'));
+    });
+
+    document.getElementById('progressTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+      const idx = Math.floor(ratio * CONFIG.steps.length);
+      state.step = idx;
+      state.stepTime = (ratio * CONFIG.steps.length - idx) * 5.5;
+      syncUI();
+    });
+
+    let dragging = false, lx = 0, ly = 0;
+    const wrap = document.getElementById('canvasWrap');
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      state.targetYaw += dx * 0.008;
+      state.targetPitch = Math.max(0.16, Math.min(1.50, state.targetPitch + dy * 0.007));
+    });
+    wrap.addEventListener('pointerup', () => dragging = false);
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      engine.zoom = Math.max(0.68, Math.min(1.55, engine.zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (state.playing) {
+        state.stepTime += dt;
+        if (state.stepTime >= 5.5) {
+          if (state.autoContinue && state.step < CONFIG.steps.length - 1) setStep(state.step + 1);
+          else state.stepTime = 5.5;
+        }
+      }
+      const overall = (state.step + Math.min(1, state.stepTime / 5.5)) / CONFIG.steps.length;
+      document.getElementById('progressFill').style.width = `${(overall * 100).toFixed(1)}%`;
+
+      engine.resize();
+      engine.clear();
+      engine.yaw += (state.targetYaw - engine.yaw) * 0.08;
+      engine.pitch += (state.targetPitch - engine.pitch) * 0.08;
+      renderScene(engine, state, now);
+      engine.flush();
+      requestAnimationFrame(tick);
+    }
+
+    syncUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

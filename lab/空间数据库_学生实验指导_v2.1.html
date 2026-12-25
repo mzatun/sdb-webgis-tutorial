@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空间数据库 · 学生实验操作指导 v2.1（对齐客家迁徙长卷 v2.1 虚弧线与 42 节点扩容工程）</title>
+<meta name="author" content="钟广锐 · 嘉应学院 测绘与地理信息（双师型）">
+<meta name="description" content="面向学生的空间数据库开放实验操作指导：每章按原理-逻辑-过程三步展开，分步命令、预期结果、常见坑，图文并茂（内联 SVG）。">
+<style>
+:root{
+  --ink:#20242b; --ink-soft:#4b5563; --muted:#8a94a3;
+  --paper:#f4f4f0; --card:#fff; --line:#e4e2da; --line2:#d3d0c5;
+  --brand:#b3541e; --brand-d:#8f3f12;
+  --p1:#1a5fb4; --p2:#b8860b; --p3:#2e7d5b;      /* 原理/逻辑/过程 三色 */
+  --code-bg:#141a12; --code-fg:#e9ece3; --k:#e3a56b; --s:#9ece6a; --n:#d4b46b; --c:#7f8c6b; --fn:#7dcfff; --t:#e0af68;
+  --shadow:0 1px 2px rgba(60,50,30,.06),0 12px 30px -14px rgba(60,50,30,.22);
+  --sans:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",Roboto,Arial,sans-serif;
+  --serif:"Songti SC","SimSun","Source Han Serif SC",Georgia,serif;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.8;font-size:16px}
+a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1280px;margin:0 auto;align-items:start}
+nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 14px 60px;border-right:1px solid var(--line);background:#ecebe4}
+nav.toc::-webkit-scrollbar{width:8px}nav.toc::-webkit-scrollbar-thumb{background:#cfcabb;border-radius:8px}
+.brand{display:flex;gap:10px;align-items:center;margin:2px 6px 16px}
+.brand .logo{width:40px;height:40px;flex:0 0 auto}
+.brand b{font-size:14.5px;line-height:1.25}
+.brand small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.grp{font-size:10.5px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;font-weight:800;margin:15px 8px 5px}
+.toc a.item{display:block;padding:6px 10px;border-radius:9px;color:var(--ink-soft);font-size:13.3px;margin:1px 0}
+.toc a.item:hover{background:#e0dfd5;text-decoration:none}
+.toc a.item.active{background:#fff;color:var(--brand-d);font-weight:700;box-shadow:inset 3px 0 0 var(--brand),0 2px 8px -4px rgba(0,0,0,.2)}
+.toc a.item .n{font-family:var(--mono);color:var(--muted);font-weight:700;margin-right:6px}
+main{padding:0 clamp(16px,4vw,58px) 120px;min-width:0}
+
+.cover{margin:24px 0 6px;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);background:radial-gradient(1000px 400px at 85% -10%,rgba(184,134,11,.35),transparent 60%),radial-gradient(900px 420px at -8% 130%,rgba(26,95,180,.25),transparent 55%),linear-gradient(160deg,#5a2c0c,#8f3f12 55%,#b3541e)}
+.cover-in{padding:42px clamp(20px,5vw,54px) 38px;color:#fbeee5}
+.cover .kick{font-size:12.5px;letter-spacing:4px;text-transform:uppercase;opacity:.85;margin:0 0 12px}
+.cover h1{font-family:var(--serif);font-size:clamp(27px,4.2vw,42px);margin:0 0 6px;color:#fff}
+.cover h2{font-size:clamp(14px,2vw,18px);font-weight:500;margin:0 0 18px;color:#f4d9b8}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-size:12px}
+.meta{font-size:12.5px;color:#e7c9a8;border-top:1px solid rgba(255,255,255,.18);padding-top:14px;line-height:1.9}
+.meta b{color:#fff}
+
+section.ch{margin:38px 0 4px;scroll-margin-top:14px}
+.chhead{border-bottom:2px solid var(--line2);padding-bottom:10px;margin-bottom:4px}
+.chhead .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chhead .idx{font-family:var(--mono);font-weight:800;color:#fff;background:var(--brand);border-radius:9px;padding:4px 11px;font-size:13.5px}
+.chhead h2{font-family:var(--serif);font-size:clamp(20px,2.6vw,27px);margin:0}
+.chhead .obj{color:var(--ink-soft);font-size:14px;margin:8px 0 0}
+
+/* 原理-逻辑-过程 ribbon blocks */
+.pll{margin:16px 0}
+.pll>.band{border:1px solid var(--line);border-left-width:5px;border-radius:12px;background:var(--card);padding:16px 18px 8px;margin:14px 0;box-shadow:var(--shadow)}
+.pll>.band.pri{border-left-color:var(--p1)}
+.pll>.band.log{border-left-color:var(--p2)}
+.pll>.band.pro{border-left-color:var(--p3)}
+.band .tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:1px;padding:3px 12px;border-radius:999px;color:#fff;margin:-30px 0 12px;position:relative;box-shadow:var(--shadow)}
+.band.pri .tag{background:var(--p1)} .band.log .tag{background:var(--p2)} .band.pro .tag{background:var(--p3)}
+.band .tag em{font-style:normal;font-family:var(--mono);opacity:.85;font-weight:700}
+p.lead{margin:8px 0}
+h4.inl{font-size:15.5px;margin:16px 0 6px;color:var(--ink)}
+ul.clean,ol.clean{margin:8px 0;padding-left:22px}ul.clean li,ol.clean li{margin:5px 0}
+
+/* numbered steps */
+.steps{list-style:none;counter-reset:st;padding:0;margin:10px 0}
+.steps>li{counter-increment:st;position:relative;padding:0 0 4px 46px;margin:0 0 16px}
+.steps>li::before{content:counter(st);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:9px;background:var(--p3);color:#fff;font-weight:800;font-family:var(--mono);display:flex;align-items:center;justify-content:center;font-size:15px}
+.steps>li .st-t{font-weight:700;font-size:15.5px;margin-bottom:3px}
+.expect{background:#eef7f0;border:1px solid #cfe6d6;border-radius:9px;padding:8px 12px;font-size:13.3px;margin:7px 0}
+.expect b{color:#1e5c42}
+.expect::before{content:"预期结果 ";color:#2e7d5b;font-weight:800}
+
+.callout{border-radius:11px;padding:12px 15px 12px 42px;margin:14px 0;position:relative;font-size:14.2px;border:1px solid var(--line)}
+.callout::before{position:absolute;left:14px;top:11px;font-weight:800}
+.callout.tip{background:#eef7f0;border-color:#cfe6d6}.callout.tip::before{content:"✦";color:var(--p3)}
+.callout.warn{background:#fdf4e3;border-color:#ecdcae}.callout.warn::before{content:"!";color:var(--p2)}
+.callout.gotcha{background:#fbeceb;border-color:#f0cdc9}.callout.gotcha::before{content:"✕";color:#b3261e}
+.callout.task{background:#eaf1fb;border-color:#d3e2f5}.callout.task::before{content:"▶";color:var(--p1)}
+.callout b{color:var(--ink)}
+
+figure{margin:16px 0;padding:14px 12px 8px;background:linear-gradient(180deg,#fff,#f1f0ea);border:1px solid var(--line);border-radius:12px}
+figure svg{display:block;width:100%;height:auto;max-width:800px;margin:0 auto}
+figcaption{font-size:12.6px;color:var(--muted);text-align:center;margin-top:8px}
+figcaption b{color:var(--ink-soft)}
+.fig-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.fig-grid figure{margin:0}
+
+.code{position:relative;margin:12px 0}
+.code .bar{display:flex;justify-content:space-between;align-items:center;background:#22251b;border-radius:9px 9px 0 0;padding:6px 12px;font-size:12px;color:#b9c0a8}
+.code .bar .lang{font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;color:#e3a56b}
+.code pre{margin:0;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:0 0 9px 9px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.62}
+.code pre::-webkit-scrollbar{height:9px}.code pre::-webkit-scrollbar-thumb{background:#3a4030;border-radius:8px}
+.copy{background:#2f3325;color:#d7dcc7;border:1px solid #4a5038;border-radius:6px;padding:2px 9px;font-size:11px;cursor:pointer;font-family:var(--sans)}
+.copy:hover{background:#3d4230}.copy.done{background:var(--p3);color:#fff;border-color:var(--p3)}
+.k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c);font-style:italic}.fn{color:var(--fn)}.t{color:var(--t)}
+code.inline{background:#eceadf;color:#b3341e;padding:1.5px 6px;border-radius:6px;font-family:var(--mono);font-size:.88em}
+
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.6px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#efeee6;font-weight:700;font-size:12.8px}tr:last-child td{border-bottom:none}
+td code{font-family:var(--mono);font-size:.85em}
+
+.check{list-style:none;padding:0;margin:10px 0}
+.check li{position:relative;padding:7px 12px 7px 36px;background:#fff;border:1px solid var(--line);border-radius:9px;margin:6px 0;font-size:13.8px}
+.check li::before{content:"☐";position:absolute;left:11px;top:5px;font-size:18px;color:var(--brand)}
+.pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;background:#eceadf;color:var(--brand-d);border:1px solid var(--line2);margin:0 3px 3px 0;font-weight:700}
+.toplink{position:fixed;right:20px;bottom:20px;background:var(--brand);color:#fff;border:none;border-radius:50%;width:45px;height:45px;font-size:20px;cursor:pointer;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toplink.show{opacity:.92;pointer-events:auto}
+footer.end{margin-top:50px;padding-top:18px;border-top:1px solid var(--line2);color:var(--muted);font-size:12.5px}
+.menu-btn{display:none;position:fixed;top:12px;left:12px;z-index:70;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:9px 13px;font-size:14px;cursor:pointer;box-shadow:var(--shadow)}
+@media(max-width:960px){.app{grid-template-columns:1fr}nav.toc{position:fixed;left:0;top:0;width:82%;max-width:320px;transform:translateX(-104%);transition:.3s;z-index:60}nav.toc.open{transform:none}.menu-btn{display:block}.scrim{display:none;position:fixed;inset:0;background:rgba(30,20,10,.4);z-index:55}.scrim.open{display:block}}
+@media print{nav.toc,.menu-btn,.toplink,.copy,.scrim{display:none!important}.app{display:block;max-width:none}main{padding:0}.band,figure,table,.callout{break-inside:avoid}body{background:#fff;font-size:11.5pt}.cover{border-radius:0}}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn">☰ 目录</button>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+  <nav class="toc" id="toc">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="5" fill="#8f3f12"/><ellipse cx="24" cy="9" rx="17" ry="5" fill="#b3541e"/><ellipse cx="24" cy="9" rx="17" ry="5" fill="none" stroke="#f4d9b8" stroke-width="1"/><path d="M7 20c0 3 7.6 5 17 5s17-2 17-5M7 30c0 3 7.6 5 17 5s17-2 17-5" fill="none" stroke="#f4d9b8" stroke-width="1.3"/><circle cx="24" cy="39" r="2.4" fill="#ffd9a0"/></svg>
+      <div><b>空间数据库<br>学生实验指导</b><small>原理·逻辑·过程</small></div>
+    </div>
+    <div class="grp">开始之前</div>
+    <a class="item" href="#setup"><span class="n">0</span>实验环境搭建</a>
+    <div class="grp">基础</div>
+    <a class="item" href="#c1"><span class="n">1</span>几何类型与 GeoJSON</a>
+    <a class="item" href="#c2"><span class="n">2</span>空间数据建模（ER→表）</a>
+    <div class="grp">核心操作</div>
+    <a class="item" href="#c3"><span class="n">3</span>建库·导入·坐标系</a>
+    <a class="item" href="#c4"><span class="n">4</span>空间索引 GiST</a>
+    <a class="item" href="#c5"><span class="n">5</span>空间关系查询</a>
+    <a class="item" href="#c6"><span class="n">6</span>空间叠加分析</a>
+    <div class="grp">质量与实战</div>
+    <a class="item" href="#c7"><span class="n">7</span>拓扑与数据质量</a>
+    <a class="item" href="#c8"><span class="n">8</span>综合实操：建成一套库</a>
+  </nav>
+  <main id="main">
+    <header class="cover" id="top">
+      <div class="cover-in">
+        <p class="kick">Student Lab Manual · Spatial Database</p>
+        <h1>空间数据库 · 实验操作指导</h1>
+        <h2>面向学生的分步教程 ｜ 对齐《客家迁徙长卷》v2.1 三层解耦、42 节点扩容与多精度空间建模</h2>
+        <div class="badges">
+          <span class="badge">9 个实验章节</span>
+          <span class="badge">命令级分步</span>
+          <span class="badge">每步有"预期结果"</span>
+          <span class="badge">PostGIS 实操</span>
+          <span class="badge">图文并茂</span>
+        </div>
+        <div class="meta">
+          <div><b>怎么用这本指导：</b>每章先读<b>原理</b>（是什么、为什么成立），再跟<b>逻辑</b>（数据怎么流动、为什么这么设计），最后照<b>过程</b>一步步敲命令，每步都有"预期结果"让你自查。</div>
+          <div><b>贯穿案例：</b>客家迁徙故事地图（节点=点 / 路线=线 / 聚居区=面 / 批次=时间）。学完你就拥有自己的第一个空间数据库。</div>
+          <div><b>适用课程：</b>《空间数据库》实验 ｜ 编制：钟广锐 · 2026-12（v2.1 案例同步版）· OER 可自由复用</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SETUP -->
+    <section class="ch" id="setup">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 0</span><h2>实验环境搭建</h2></div>
+        <p class="obj">学习目标：用 Docker 一键起一个 PostGIS 数据库，连上客户端，跑通第一条空间 SQL。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">PostGIS 不是独立软件，而是 PostgreSQL 的一个<b>扩展</b>：先有 PostgreSQL 数据库，再往里装"认识几何"的插件。实验里我们用 <b>Docker 容器</b>来跑它——容器把"数据库 + PostGIS 扩展 + 配置"打包成一个可复制、可重来、不污染本机的黑盒。换台电脑、重装系统，一条命令就能复原同样的环境，这正是做实验最想要的性质。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>连接链路要理清：你的<b>客户端</b>（命令行 <code>psql</code> / pgAdmin / QGIS）通过 <b>TCP 5432 端口</b>连到<b>容器里的 PostgreSQL</b>；容器的数据写在挂载的 <b>数据卷</b>上，所以删容器不丢数据。选 Docker 而不是本机直装，是为了"环境即代码"：出问题直接 <code>docker rm</code> 重建，省去排查脏环境的痛苦。</p>
+          <figure>
+            <svg viewBox="0 0 780 190" role="img" aria-label="PostGIS 连接链路">
+              <g font-size="12.5" font-weight="700">
+                <rect x="24" y="55" width="150" height="72" rx="12" fill="#eaf1fb" stroke="#1a5fb4"/><text x="99" y="82" text-anchor="middle" fill="#123f6e">你的客户端</text><text x="99" y="102" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a5768">psql / pgAdmin / QGIS</text>
+                <rect x="300" y="40" width="240" height="110" rx="14" fill="#fff" stroke="#b3541e" stroke-dasharray="6 4"/><text x="420" y="62" text-anchor="middle" font-size="12" fill="#8f3f12">Docker 容器 postgis:16-3.4</text>
+                <rect x="322" y="76" width="136" height="60" rx="8" fill="#fbeee5" stroke="#b3541e"/><text x="390" y="100" text-anchor="middle" font-size="11.5" fill="#8f3f12">PostgreSQL</text><text x="390" y="120" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a5768">+ PostGIS 扩展</text>
+                <rect x="470" y="76" width="52" height="60" rx="8" fill="#eef2f7" stroke="#7b8899"/><text x="496" y="105" text-anchor="middle" font-size="10" fill="#39434f">数据</text><text x="496" y="122" text-anchor="middle" font-size="10" fill="#39434f">卷</text>
+                <rect x="630" y="70" width="130" height="42" rx="10" fill="#eef2f7" stroke="#7b8899"/><text x="695" y="96" text-anchor="middle" font-size="12" fill="#39434f">localhost:5432</text>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M174,91 C230,91 230,91 300,91" marker-end="url(#ar2)"/><path d="M540,106 H522"/><path d="M540,91 H630" marker-end="url(#ar2)"/></g>
+              <defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+            </svg>
+            <figcaption><b>图 0-1</b> · 客户端经 5432 端口连容器，数据落在挂载卷上。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">安装并启动 Docker Desktop</div>双击运行，等到右下角鲸鱼图标变绿（Engine running）。<div class="expect"><code>docker --version</code> 能打印版本号。</div></li>
+            <li><div class="st-t">拉取并启动 PostGIS 容器</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>docker run -d --name hakka-db \
+  -e POSTGRES_PASSWORD=<span class="s">postgres</span> -e POSTGRES_DB=<span class="s">hakka</span> \
+  -p 5432:5432 -v hakka-pgdata:/var/lib/postgresql/data \
+  postgis/postgis:16-3.4</pre></div>
+              <div class="expect"><code>docker ps</code> 里出现 <b>hakka-db</b> 状态 Up（首次会先下载镜像，耐心等）。</div>
+            </li>
+            <li><div class="st-t">进容器连上数据库</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>docker exec -it hakka-db psql -U postgres -d hakka</pre></div>
+              <div class="expect">出现 <code>hakka=#</code> 提示符（这是 psql 命令行）。</div>
+            </li>
+            <li><div class="st-t">启用 PostGIS 并自检</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>CREATE EXTENSION IF NOT EXISTS postgis;
+SELECT PostGIS_Version();</pre></div>
+              <div class="expect">返回形如 <code>3.4 USE_...</code> 的版本号，说明空间扩展就绪。</div>
+            </li>
+            <li><div class="st-t">（可选）装 QGIS 作为图形客户端</div>安装后"添加图层 → 添加 PostGIS 图层"，用 <code>host=localhost port=5432 db=hakka user=postgres</code> 连接。<div class="expect">QGIS 浏览器面板能看到 hakka 库。</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout gotcha"><b>连不上？</b>先查三点：① 容器在跑吗（<code>docker ps</code>）；② 端口映射对吗（<code>-p 5432:5432</code>，不是漏写）；③ 密码对不对（就是 <code>POSTGRES_PASSWORD</code> 那个值）。90% 的"连不上"都栽在这三条。</div>
+      <ul class="check">
+        <li><code>docker ps</code> 有 hakka-db 且 Up。</li>
+        <li>psql 里 <code>SELECT PostGIS_Version();</code> 成功返回。</li>
+        <li>记住你的连接四要素：host=127.0.0.1 · port=5432 · db=hakka · user=postgres。</li>
+      </ul>
+    </section>
+
+    <!-- C1 -->
+    <section class="ch" id="c1">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 1</span><h2>几何类型与 GeoJSON：把地物写成数据</h2></div>
+        <p class="obj">学习目标：判断一个现实对象该用点/线/面哪种几何，能手写正确的 GeoJSON 并验证。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">GIS 把现实世界抽象成三种基本几何：<b>Point（点）</b>表达"位置"（一口井、一个定居点）、<b>LineString（线）</b>表达"路径/线性延伸"（道路、迁徙路线、河流）、<b>Polygon（面）</b>表达"有边界的区域"（县界、聚居流域）。复杂的（群岛、飞地）用 <b>MULTI*</b> 集合。这些形状连同属性一起，用 <b>GeoJSON</b> 这种"带几何的 JSON"表达，就是所有 WebGIS 的通用语言。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>选哪种几何不是凭感觉，取决于<b>你关心的维度</b>：只关心"在不在那儿"→ 点；关心"怎么走、多长"→ 线；关心"多大面积、含不含某点"→ 面。一个对象在不同项目里类型可以不同（"水库"作点标注 vs 作淹没面）。写 GeoJSON 有一条铁律：<b>坐标顺序是 [经度, 纬度]</b>，且顺序反了不会报错、只会把点画到海外——这是新手第一大坑。</p>
+          <figure>
+            <svg viewBox="0 0 760 170" role="img" aria-label="几何类型选择">
+              <g font-size="12.5">
+                <g transform="translate(20,20)"><circle cx="30" cy="40" r="7" fill="#b3541e"/><text x="30" y="90" text-anchor="middle" fill="#4a5768">关心"位置"</text><text x="30" y="108" text-anchor="middle" font-weight="700" fill="#8f3f12">Point</text></g>
+                <g transform="translate(200,20)"><polyline points="10,55 40,25 75,60 110,20" fill="none" stroke="#b3541e" stroke-width="3"/><text x="60" y="90" text-anchor="middle" fill="#4a5768">关心"路径/长度"</text><text x="60" y="108" text-anchor="middle" font-weight="700" fill="#8f3f12">LineString</text></g>
+                <g transform="translate(420,20)"><polygon points="15,20 90,14 100,70 20,74" fill="rgba(179,84,30,.16)" stroke="#b3541e" stroke-width="2.4"/><text x="57" y="90" text-anchor="middle" fill="#4a5768">关心"面积/包含"</text><text x="57" y="108" text-anchor="middle" font-weight="700" fill="#8f3f12">Polygon</text></g>
+                <g transform="translate(610,20)"><g fill="rgba(179,84,30,.16)" stroke="#b3541e" stroke-width="2"><polygon points="10,20 45,16 48,44 12,46"/><polygon points="60,50 92,46 96,74 62,76"/></g><text x="52" y="90" text-anchor="middle" fill="#4a5768">多块一体</text><text x="52" y="108" text-anchor="middle" font-weight="700" fill="#8f3f12">MultiPolygon</text></g>
+              </g>
+            </svg>
+            <figcaption><b>图 1-1</b> · 按"你关心的维度"选几何类型。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">打开在线编辑器</div>浏览器打开 <a href="https://geojson.io" target="_blank" rel="noopener">geojson.io</a>。<div class="expect">左侧地图 + 右侧 JSON 编辑区。</div></li>
+            <li><div class="st-t">手写一个点要素</div>把右侧内容替换为：<div class="code"><div class="bar"><span class="lang">geojson</span></div><pre>{ "type":"Feature",
+  "geometry": { "type":"Point", "coordinates":[<span class="n">116.12</span>,<span class="n">24.29</span>] },
+  "properties": { "name":"梅州", "kind":"终点" } }</pre></div>
+              <div class="expect">地图在广东梅州位置出现一个点；若飞到太平洋或非洲，说明经纬度写反了。</div>
+            </li>
+            <li><div class="st-t">改成一个面要素</div>把 <code>geometry</code> 换成 Polygon（注意首尾坐标相同、闭合）：<div class="code"><div class="bar"><span class="lang">geojson</span></div><pre>"geometry": { "type":"Polygon",
+  "coordinates":[[[<span class="n">115.8</span>,<span class="n">24.0</span>],[<span class="n">116.6</span>,<span class="n">24.0</span>],[<span class="n">116.6</span>,<span class="n">24.7</span>],[<span class="n">115.8</span>,<span class="n">24.7</span>],[<span class="n">115.8</span>,<span class="n">24.0</span>]]] }</pre></div>
+              <div class="expect">地图出现一个封闭的面；去掉最后那个闭合点会报错——体会"面必须闭合"。</div>
+            </li>
+            <li><div class="st-t">打包成 FeatureCollection</div>用 <code>"type":"FeatureCollection","features":[ 点, 线, 面 ... ]</code> 把多个要素装进一个集合，<code>Save → Download</code> 存为 <code>demo.geojson</code>。<div class="expect">拖回 geojson.io 能一次显示全部要素。</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout warn"><b>记忆口诀：</b>GeoJSON = "能画在地图上的 JSON"。三层嵌套别晕：集合 <code>FeatureCollection</code> → 要素 <code>Feature</code> → 几何 <code>geometry</code> → 坐标数组。层数越多方括号越多，面（Polygon）的坐标是<b>三层中括号</b> <code>[[[lng,lat],...]]</code>。</div>
+      <ul class="check">
+        <li>能对一个陌生地物说出该用点/线/面并解释理由。</li>
+        <li>手写的 Point / LineString / Polygon GeoJSON 能在 geojson.io 正确显示。</li>
+        <li>刻意写反一次经纬度，观察并解释后果。</li>
+      </ul>
+    </section>
+
+    <!-- C2 -->
+    <section class="ch" id="c2">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 2</span><h2>空间数据建模：从"故事"到 ER 再到表</h2></div>
+        <p class="obj">学习目标：把一个叙事需求拆成实体与关系，画出 ER 图，写出带空间列和约束的建表 SQL。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">空间数据库 = <b>关系数据库 + 一个特殊的几何列</b>。所以建模仍遵循关系数据库的老规矩：<b>一类事物一张表，一行一个对象，一列一个属性</b>（第一范式）。空间性只是让某一列的类型从 <code>text/int</code> 变成 <code>geometry(Point,4326)</code>。把"几何"当成普通属性对待，是初学最稳的心法。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>建模的推理链：<b>名词 → 实体 → 关系 → 表/外键/联系表</b>。先圈出所有名词（节点、路线、聚居区、批次、事件），判断谁是独立实体、谁是属性；再看实体间基数关系——一对一放一表、一对多用外键、<b>多对多要造联系表</b>。"一条路线途经多个节点、一个节点被多条路线经过"就是典型多对多，用带 <code>seq</code>（顺序）的 <code>route_node</code> 联系表解决。"面包含点"是<b>空间关系</b>，用查询表达，不做外键。</p>
+          <figure>
+            <svg viewBox="0 0 760 210" role="img" aria-label="建模推理链">
+              <defs><marker id="ar3" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="12" font-weight="700" text-anchor="middle">
+                <rect x="18" y="70" width="120" height="60" rx="10" fill="#eef2f7" stroke="#7b8899"/><text x="78" y="96" fill="#39434f">① 圈名词</text><text x="78" y="114" font-size="10.5" font-weight="400">节点/路线/区/批次</text>
+                <rect x="170" y="70" width="120" height="60" rx="10" fill="#fbeee5" stroke="#b3541e"/><text x="230" y="96" fill="#8f3f12">② 定实体</text><text x="230" y="114" font-size="10.5" font-weight="400">独立 vs 属性</text>
+                <rect x="322" y="70" width="120" height="60" rx="10" fill="#eaf1fb" stroke="#1a5fb4"/><text x="382" y="96" fill="#123f6e">③ 判关系</text><text x="382" y="114" font-size="10.5" font-weight="400">1:1 / 1:N / M:N</text>
+                <rect x="474" y="70" width="120" height="60" rx="10" fill="#eafaf1" stroke="#2e7d5b"/><text x="534" y="96" fill="#1e5c42">④ 落表</text><text x="534" y="114" font-size="10.5" font-weight="400">表/外键/联系表</text>
+                <rect x="626" y="70" width="116" height="60" rx="10" fill="#f4f0fb" stroke="#7a4ea8"/><text x="684" y="96" fill="#5a3385">⑤ 空间列</text><text x="684" y="114" font-size="10.5" font-weight="400">geometry(..,4326)</text>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M138,100 H170" marker-end="url(#ar3)"/><path d="M290,100 H322" marker-end="url(#ar3)"/><path d="M442,100 H474" marker-end="url(#ar3)"/><path d="M594,100 H626" marker-end="url(#ar3)"/></g>
+              <text x="380" y="175" text-anchor="middle" font-size="11.5" fill="#8a94a3">空间关系（面含点、线相交）交给"查询"，不进外键</text>
+            </svg>
+            <figcaption><b>图 2-1</b> · 从故事到表结构的五步推理链。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">列名词清单</div>在纸上写下案例里的所有"东西"：节点、路线、聚居区、批次、事件、途经顺序。<div class="expect">至少 5 个候选实体。</div></li>
+            <li><div class="st-t">区分实体与属性</div>给每个名词贴标签：能独立存在、要被别处引用→实体；依附于某实体→属性（如节点的颜色、到达年份）。<div class="expect">批次是实体（被多节点引用），"节点名称"是属性。</div></li>
+            <li><div class="st-t">画关系并定基数</div>标注"批次 1—N 节点""路线 M—N 节点（带顺序）""批次 1—N 路线"。<div class="expect">至少识别出 1 个多对多，需要联系表。</div></li>
+            <li><div class="st-t">写建表 SQL</div>为每个实体写 <code>CREATE TABLE</code>，空间对象放 <code>geom geometry(类型,4326)</code> 列：<div class="code"><div class="bar"><span class="lang">sql</span></div><pre>CREATE TABLE migration_node (
+  id bigserial PRIMARY KEY,
+  batch_id int REFERENCES migration_batch(id),
+  name text NOT NULL,
+  kind text CHECK (kind IN ('祖地','中转','终点')),
+  geom geometry(Point, 4326) NOT NULL
+);</pre></div>
+              <div class="expect">在 psql 执行返回 <code>CREATE TABLE</code>，<code>\d migration_node</code> 能看到 geom 列。</div>
+            </li>
+            <li><div class="st-t">加约束自检</div>确认每张几何表：有主键、geom 列写了 <code>(类型,SRID)</code>、枚举字段用 <code>CHECK</code>。<div class="expect">故意插一条 <code>kind='未知'</code> 会被 CHECK 拒绝。</div></li>
+          </ol>
+        </div>
+      </div>
+      
+      <div class="callout tip"><b>v2.1 工程实战映射（从范式去重到平滑扩容）：</b>在《客家迁徙长卷》v2.1 重构与扩容中，我们重点解决了数据冗余、空间不确定性与业务增量扩容三类工程问题，可直接作为本实验的进阶练习：
+        <ul class="clean" style="margin-top:6px">
+          <li><b>消除空间几何冗余：</b>v1 原版在地图初始化与省级着色处重复内联了两份中国省界 GeoJSON（单份约 582 KB）；v2 在数据库中统一由单张 <code>china_province</code> 空间表维护，导出为单份 <code>data/geo/china_provinces.geojson</code> 供多图层共享引用。</li>
+          <li><b>历史地理的"三级空间精度"字段（<code>spatial_precision</code>）：</b>历史迁徙地名往往存在空间不确定性。我们在 <code>migration_node</code> 表中增设受控字段 <code>spatial_precision CHECK (spatial_precision IN ('exact','county','region'))</code> 与 <code>precision_note</code>；在 v2.1 的 <b>42 座重镇</b>中，分布为 <code>exact</code>（精确城址，35 座）、<code>county</code>（县域盆地，3 座：宁化石壁、赤溪、连平）与 <code>region</code>（历史泛称区域，4 座：台北、毛里求斯、洛阳偃师、湛江高雷区域），避免将古地名坐标简单等同于现代 GPS 精确点。</li>
+          <li><b>半结构化属性与零改表平滑扩容：</b>使用 <code>JSONB</code> 存储古今地名谱系（<code>historical_names</code>）与推拉动因（<code>drivers</code>），配合外键关联独立史料表 <code>source_reference</code>（<code>source_ids</code>）。当 v2.1 将数据从 27 节点/17 路线扩容至 <b>42 节点/28 路线</b>（补齐山西长治、赣江全线、湖广填四川、湘桂内迁与粤西渡琼）时，完全无需修改表结构，直接验证了规范化建模的可扩展性。</li>
+        </ul>
+      </div>
+
+      <div class="callout gotcha"><b>新手常犯的建模错：</b>把一堆节点名称塞进一个逗号字符串列（<code>"梅州,赣州,汀州"</code>）——这是反范式灾难，后面查询、去重、关联全崩。<b>一类要素一行一条</b>，永远给几何列一个干净的类型声明 <code>geometry(Point,4326)</code>。</div>
+      <ul class="check">
+        <li>完成名词→实体→关系→表的推理，画出 ER 草图。</li>
+        <li>至少建出批次表 + 节点表 + 一张多对多联系表。</li>
+        <li>能解释为什么"面含点"不做成外键。</li>
+      </ul>
+    </section>
+
+    <!-- C3 -->
+    <section class="ch" id="c3">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 3</span><h2>建库、导入数据与坐标系</h2></div>
+        <p class="obj">学习目标：把外部数据（GeoJSON / Shapefile）灌进建好的表，搞懂 SRID 与 geometry/geography 的区别。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">几何必须"配坐标系"才有意义——一串数字 <code>[116.12,24.29]</code> 到底是经纬度还是投影米，取决于 <b>SRID</b>（空间参考编号，4326=WGS84 经纬度）。PostGIS 用 <code>geometry</code> 类型在坐标系平面上存形状，用 <code>geography</code> 类型在地球椭球上算真实距离。同一列可以存成 geometry，需要精确"米制距离"时临时 <code>::geography</code> 转换。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>导入本质是 ETL：<b>取数 → 转坐标系 → 落到几何列 → 校验</b>。三条入口对应三种能力：SQL 的 <code>ST_GeomFromGeoJSON</code>（理解几何如何进列）、命令行的 <code>ogr2ogr</code>（批量、能顺手重投影）、QGIS 图形化（直观、适合少量编辑）。校验永远是同一件事：<b>行数对不对、SRID 对不对、几何空不空</b>。</p>
+          <figure>
+            <svg viewBox="0 0 760 150" role="img" aria-label="导入流程">
+              <defs><marker id="ar4" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="12" font-weight="700" text-anchor="middle">
+                <rect x="14" y="45" width="130" height="56" rx="10" fill="#eef2f7" stroke="#7b8899"/><text x="79" y="70" fill="#39434f">GeoJSON/</text><text x="79" y="88" fill="#39434f">Shapefile</text>
+                <rect x="200" y="45" width="150" height="56" rx="10" fill="#eaf1fb" stroke="#1a5fb4"/><text x="275" y="70" fill="#123f6e">转换/对齐 SRID</text><text x="275" y="88" font-size="10.5" font-weight="400" fill="#4a5768">ST_Transform / ogr2ogr -t_srs</text>
+                <rect x="410" y="45" width="150" height="56" rx="10" fill="#fbeee5" stroke="#b3541e"/><text x="485" y="70" fill="#8f3f12">写入几何列</text><text x="485" y="88" font-size="10.5" font-weight="400" fill="#4a5768">geom geometry(,4326)</text>
+                <rect x="615" y="45" width="130" height="56" rx="10" fill="#eafaf1" stroke="#2e7d5b"/><text x="680" y="70" fill="#1e5c42">校验</text><text x="680" y="88" font-size="10.5" font-weight="400" fill="#4a5768">count/SRID/NULL</text>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M144,73 H200" marker-end="url(#ar4)"/><path d="M350,73 H410" marker-end="url(#ar4)"/><path d="M560,73 H615" marker-end="url(#ar4)"/></g>
+            </svg>
+            <figcaption><b>图 3-1</b> · 导入即 ETL：取数 → 对 SRID → 落列 → 校验。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">建表（实验 2 已建则跳过）</div>确认 <code>migration_node</code> 存在，geom 列声明为 <code>geometry(Point,4326)</code>。<div class="expect"><code>\d migration_node</code> 列出 geom 列类型带 4326。</div></li>
+            <li><div class="st-t">用 SQL 插入一个几何</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>INSERT INTO migration_node(batch_id,name,kind,geom) VALUES
+ (1,'宁化石壁','祖地', ST_SetSRID(ST_GeomFromGeoJSON(
+   '{"type":"Point","coordinates":[116.91,26.25]}'), 4326));</pre></div>
+              <div class="expect">返回 <code>INSERT 0 1</code>。</div>
+            </li>
+            <li><div class="st-t">用 ogr2ogr 批量导入整个文件</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre># 把 nodes.geojson 灌进已建好的表（-gt 65536 提速，-nln 指定目标表）
+ogr2ogr -f "PostgreSQL" PG:"host=127.0.0.1 dbname=hakka user=postgres password=postgres" \
+  nodes.geojson -nln migration_node -append -update -lco GEOMETRY_NAME=geom</pre></div>
+              <div class="expect">无报错；<code>SELECT count(*) FROM migration_node;</code> 行数明显增加。</div>
+            </li>
+            <li><div class="st-t">校验 SRID 与有效性</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT DISTINCT ST_SRID(geom) FROM migration_node;   -- 应只有 4326
+SELECT count(*) AS n, count(geom) AS with_geom,        -- 两数应相等
+       count(*) FILTER (WHERE NOT ST_IsValid(geom)) AS bad
+FROM migration_node;</pre></div>
+              <div class="expect">SRID 全 4326；<code>bad=0</code>（若有无效几何，进实验 7 修）。</div>
+            </li>
+            <li><div class="st-t">换坐标系（重投影）</div>要投影距离时用 <code>ST_Transform</code>（例：转到 4547 高斯投影算面积）：<div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT name, ST_Area(geom::geography) AS area_m2,
+       ST_Area(ST_Transform(geom, 4526)) AS area_proj
+FROM hakka_region;</pre></div>
+              <div class="expect">两种面积量级接近（差异来自椭球 vs 投影算法）。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout gotcha"><b>SRID 错配报 "Operation on mixed SRID geometries"</b>：说明参与运算的两个几何坐标系不一致。解法是先 <code>ST_Transform</code> 到同一 SRID 再运算，或建库时就统一 4326。</div>
+      <ul class="check">
+        <li>成功导入 ≥10 个节点，行数与源文件一致。</li>
+        <li>全表 SRID 统一，几何无空值。</li>
+        <li>能解释 geometry 与 geography 的取舍。</li>
+      </ul>
+    </section>
+
+    <!-- C4 -->
+    <section class="ch" id="c4">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 4</span><h2>空间索引 GiST：让查询飞起来</h2></div>
+        <p class="obj">学习目标：为几何列建 GiST 索引，用 <code>EXPLAIN ANALYZE</code> 亲眼看到它带来的数量级差异。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">没有索引，数据库只能一行行把所有几何读出来判断（全表扫描）。普通 B-tree 索引要求值能"排序比较大小"，但几何是二维的、没法比大小。空间索引改用 <b>GiST</b>：把每个几何的外接矩形（bbox）塞进一棵 <b>R-tree</b>，查询时先用矩形大幅剪掉不可能命中的分支，只对少量候选做精确判断。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>为什么 <code>geom &amp;&amp; bbox</code> 能秒回、而 <code>ST_Distance(...) &lt; 500</code> 未必？因为 <code>&amp;&amp;</code>（bbox 相交）是 GiST 直接支持的运算符；而精确距离函数无法用索引排序，会退化成全表。空间谓词（如 <code>ST_Intersects</code>、<code>ST_DWithin</code>）内部都会<b>先跑一次 <code>&amp;&amp;</code> 做索引粗筛</b>，所以只要查询里有可被 bbox 化的条件，就吃得到索引红利。</p>
+          <figure>
+            <svg viewBox="0 0 760 200" role="img" aria-label="全表扫描 vs 索引扫描">
+              <g font-size="12" font-weight="700" text-anchor="middle">
+                <rect x="16" y="18" width="340" height="164" rx="12" fill="#fbeceb" stroke="#b3261e"/>
+                <text x="186" y="40" fill="#b3261e">无索引：Seq Scan</text>
+                <g fill="none" stroke="#b3261e" font-size="10" font-weight="400"><rect x="40" y="58" width="34" height="26" rx="4"/><rect x="84" y="58" width="34" height="26" rx="4"/><rect x="128" y="58" width="34" height="26" rx="4"/><rect x="172" y="58" width="34" height="26" rx="4"/><rect x="216" y="58" width="34" height="26" rx="4"/><rect x="260" y="58" width="34" height="26" rx="4"/><rect x="40" y="94" width="34" height="26" rx="4"/><rect x="84" y="94" width="34" height="26" rx="4"/><rect x="128" y="94" width="34" height="26" rx="4"/><rect x="172" y="94" width="34" height="26" rx="4"/><rect x="216" y="94" width="34" height="26" rx="4"/><rect x="260" y="94" width="34" height="26" rx="4"/></g>
+                <text x="186" y="150" font-size="11" fill="#b3261e">每一行都要判断 ✗</text><text x="186" y="168" font-size="11" fill="#8a94a3">耗时 ∝ 总行数</text>
+                <rect x="404" y="18" width="340" height="164" rx="12" fill="#eafaf1" stroke="#2e7d5b"/>
+                <text x="574" y="40" fill="#1e5c42">GiST：Index Scan</text>
+                <g fill="none" stroke="#2e7d5b" font-size="10" font-weight="400"><rect x="428" y="58" width="34" height="26" rx="4" opacity=".28"/><rect x="472" y="58" width="34" height="26" rx="4" opacity=".28"/><rect x="516" y="58" width="34" height="26" rx="4"/><rect x="560" y="58" width="34" height="26" rx="4" opacity=".28"/><rect x="604" y="58" width="34" height="26" rx="4" opacity=".28"/><rect x="648" y="58" width="34" height="26" rx="4" opacity=".28"/><rect x="428" y="94" width="34" height="26" rx="4" opacity=".28"/><rect x="472" y="94" width="34" height="26" rx="4" opacity=".28"/><rect x="516" y="94" width="34" height="26" rx="4" opacity=".28"/><rect x="560" y="94" width="34" height="26" rx="4" opacity=".28"/><rect x="604" y="94" width="34" height="26" rx="4" opacity=".28"/><rect x="648" y="94" width="34" height="26" rx="4" opacity=".28"/></g>
+                <text x="574" y="150" font-size="11" fill="#1e5c42">R-tree 先剪枝，只看少数候选 ✓</text><text x="574" y="168" font-size="11" fill="#8a94a3">耗时 ≪ 总行数</text>
+              </g>
+            </svg>
+            <figcaption><b>图 4-1</b> · 索引扫描用 R-tree 剪掉绝大多数候选（淡色），只精确核对少数（实线）。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">造点数据（数据太少看不出差别）</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>INSERT INTO migration_node(name,kind,geom)
+SELECT 'pt'||g, '中转',
+  ST_SetSRID(ST_MakePoint(110 + random()*10, 20 + random()*10), 4326)
+FROM generate_series(1, 200000) g;   -- 灌 20 万个测试点</pre></div>
+              <div class="expect">提示 <code>INSERT 0 200000</code>。</div>
+            </li>
+            <li><div class="st-t">先测"无索引"</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>EXPLAIN ANALYZE
+SELECT count(*) FROM migration_node
+WHERE geom && ST_MakeEnvelope(114,23,117,26, 4326);</pre></div>
+              <div class="expect">计划里是 <code>Seq Scan</code>，execution time 明显偏大。</div>
+            </li>
+            <li><div class="st-t">建 GiST 索引</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>CREATE INDEX idx_node_geom ON migration_node USING GIST(geom);</pre></div>
+              <div class="expect">返回 <code>CREATE INDEX</code>。</div>
+            </li>
+            <li><div class="st-t">再测一次，对比</div>重跑第 2 步的 <code>EXPLAIN ANALYZE</code>。<div class="expect">计划变成 <code>Bitmap Index Scan on idx_node_geom</code> / <code>Index Scan</code>，执行时间下降一到多个数量级。</div></li>
+            <li><div class="st-t">让统计信息更新</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>ANALYZE migration_node;</pre></div>
+              <div class="expect">规划器更倾向用索引；若仍走 Seq Scan，多半命中行占比太大（属正常，说明"该范围太宽"）。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout tip"><b>经验：</b>几何列<b>一导入就建 GiST 索引</b>；批量导入时也可先建表灌数、最后再一次性建索引更快。索引不是万能——当查询命中全库一半数据时，走索引反而更慢，这是正常且正确的。</div>
+      <ul class="check">
+        <li>贴出建索引前后两份 <code>EXPLAIN ANALYZE</code> 与执行时间对比。</li>
+        <li>能说出 <code>&amp;&amp;</code> 与 <code>ST_Distance()&lt;d</code> 在能否用索引上的差别。</li>
+      </ul>
+    </section>
+
+    <!-- C5 -->
+    <section class="ch" id="c5">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 5</span><h2>空间关系查询：相交、包含、邻域</h2></div>
+        <p class="obj">学习目标：分清 intersects / within / contains / dwithin 的语义，会写常用空间查询并导出结果。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">空间"关系查询"回答的是几何之间的拓扑：<b>相交</b>（有公共点）、<b>包含/被包含</b>（一个整体在另一个里面）、<b>邻域</b>（在一定距离内）。PostGIS 把这些封装成一串 <code>ST_*</code> 谓词函数，返回真/假，可直接放进 <code>WHERE</code>。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>用哪个谓词，看你要问的话：<b>"落在府县里的节点"</b>→ 点在面内 → <code>ST_Within(node,region)</code>（等价 <code>ST_Contains(region,node)</code>）；<b>"和路线碰到的区域"</b>→ <code>ST_Intersects</code>；<b>"离河 500 米内的风险区"</b>→ 距离有界 → <code>ST_DWithin</code>（别用 <code>ST_Distance&lt;500</code>，前者走索引）。记住 <code>ST_DWithin</code> 是"存在性判断"，比"算出距离再比大小"快得多。</p>
+          <figure>
+            <svg viewBox="0 0 760 180" role="img" aria-label="谓词语义">
+              <g font-size="11.5" fill="none" stroke-width="2">
+                <g transform="translate(20,18)"><rect width="160" height="120" rx="10" fill="#fff" stroke="#d3d0c5"/><polygon points="35,25 125,30 118,95 40,100" stroke="#1a5fb4" fill="rgba(26,95,180,.08)"/><circle cx="70" cy="60" r="6" fill="#2e7d5b"/><circle cx="145" cy="35" r="6" fill="#b3261e"/><text x="80" y="150" text-anchor="middle" fill="#123f6e" stroke="none" font-weight="700">Intersects / Within</text></g>
+                <g transform="translate(220,18)"><rect width="160" height="120" rx="10" fill="#fff" stroke="#d3d0c5"/><path d="M20,100 Q80,20 150,90" stroke="#b3541e"/><path d="M20,100 Q80,20 150,90" stroke="#b3541e" stroke-dasharray="4 4" transform="translate(0,-14) opacity=".5"/><circle cx="90" cy="55" r="6" fill="#2e7d5b"/><circle cx="30" cy="30" r="6" fill="#b3261e"/><text x="80" y="150" text-anchor="middle" fill="#8f3f12" stroke="none" font-weight="700">DWithin（缓冲带内）</text></g>
+                <g transform="translate(420,18)"><rect width="160" height="120" rx="10" fill="#fff" stroke="#d3d0c5"/><path d="M80,60 m-6,0 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0" fill="#7a4ea8"/><g fill="#4a5768"><circle cx="35" cy="35" r="5"/><circle cx="130" cy="45" r="5"/><circle cx="55" cy="95" r="5"/><circle cx="125" cy="92" r="5"/></g><line x1="80" y1="60" x2="130" y2="45" stroke="#b3261e"/><line x1="80" y1="60" x2="55" y2="95" stroke="#b3261e"/><text x="80" y="150" text-anchor="middle" fill="#5a3385" stroke="none" font-weight="700">KNN 最近邻 &lt;-&gt;</text></g>
+                <g transform="translate(610,18)"><rect width="130" height="120" rx="10" fill="#fff" stroke="#d3d0c5"/><circle cx="45" cy="60" r="26" stroke="#1a5fb4" fill="none"/><circle cx="80" cy="60" r="26" stroke="#b3541e" fill="none"/><text x="65" y="150" text-anchor="middle" fill="#39434f" stroke="none" font-weight="700">Overlaps</text></g>
+              </g>
+            </svg>
+            <figcaption><b>图 5-1</b> · 四类高频关系查询的直观语义。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">面选点（含于关系）</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT r.name AS region, count(n.id) AS nodes
+FROM hakka_region r LEFT JOIN migration_node n ON ST_Within(n.geom, r.geom)
+GROUP BY r.name ORDER BY nodes DESC;</pre></div>
+              <div class="expect">列出每个聚居区落在其内的节点数。</div>
+            </li>
+            <li><div class="st-t">邻域查询（缓冲）</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT rt.name AS route, reg.name AS region
+FROM migration_route rt JOIN hakka_region reg
+  ON ST_DWithin(rt.geom::geography, reg.geom::geography, 20000)   -- 20 km
+WHERE rt.batch_id = 1;</pre></div>
+              <div class="expect">返回唐末路线周边 20 km 内命中的聚居区。</div>
+            </li>
+            <li><div class="st-t">最近邻（KNN）</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT name, geom &lt;-&gt; ST_SetSRID(ST_MakePoint(116.12,24.29),4326) AS d
+FROM migration_node
+ORDER BY d LIMIT 5;</pre></div>
+              <div class="expect">按到"梅州"的远近返回最近的 5 个节点（<code>&lt;-&gt;</code> 走索引排序）。</div>
+            </li>
+            <li><div class="st-t">导出结果给前端用</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT json_build_object('type','FeatureCollection','features',
+  json_agg(json_build_object('type','Feature',
+     'geometry', ST_AsGeoJSON(geom)::json,
+     'properties', json_build_object('name',name,'kind',kind))))
+FROM migration_node WHERE batch_id = 1;</pre></div>
+              <div class="expect">得到一段 GeoJSON，可粘进 geojson.io 查看命中要素。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout warn"><b>ST_DWithin 单位陷阱：</b>几何是 <code>geometry(4326)</code> 时，距离参数按"度"理解，几乎没法用；写成 <code>geom::geography</code> 后才是"米"。案例里第 2 步特意转 geography，就是为了让 <code>20000</code> 表示 20 公里。</div>
+      <ul class="check">
+        <li>能口头解释 Within vs Intersects vs Contains 的区别。</li>
+        <li>三类查询各写出 ≥1 条并返回正确结果。</li>
+        <li>一条查询结果能导出为 GeoJSON 并在 geojson.io 显示。</li>
+      </ul>
+    </section>
+
+    <!-- C6 -->
+    <section class="ch" id="c6">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 6</span><h2>空间叠加分析：缓冲、求交、统计</h2></div>
+        <p class="obj">学习目标：用几何运算生成新几何并做统计，完成"路线影响区面积""分区占比"这类分析。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">实验 5 的谓词只回答"是/否"；<b>叠加分析</b>会<b>造出新几何</b>：<code>ST_Buffer</code> 沿要素生成一定宽度的面、<code>ST_Intersection</code> 求两几何公共部分、<code>ST_Union</code> 合并、再配合 <code>ST_Area / ST_Length</code> 出指标。这是 GIS 区别于普通数据库的看家本领。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>复杂分析都是"<b>缓冲 → 求交 → 聚合统计</b>"的组合套路。例如"每条迁徙路线 10 公里影响区，占各府县面积多少"：先给路线 <code>ST_Buffer</code> 得影响面 → 与府县面 <code>ST_Intersection</code> 得交集小块 → 对交集 <code>ST_Area</code> 求和并除以府县面积得占比。注意：4326 上直接 buffer 单位是"度"，要精确米制必须先 <code>::geography</code> 再 <code>::geometry</code>。</p>
+          <figure>
+            <svg viewBox="0 0 760 160" role="img" aria-label="叠加分析流水线">
+              <defs><marker id="ar5" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="12" font-weight="700" text-anchor="middle">
+                <g transform="translate(20,30)"><polyline points="12,60 55,20 98,52" fill="none" stroke="#b3541e" stroke-width="3"/><path d="M12,60 55,20 98,52" fill="none"/><ellipse cx="55" cy="42" rx="60" ry="30" fill="rgba(179,84,30,.14)" stroke="#b3541e" stroke-dasharray="3 3"/><text x="55" y="105" fill="#8f3f12">ST_Buffer 影响区</text></g>
+                <g transform="translate(230,30)"><polygon points="10,10 110,14 100,80 16,72" fill="rgba(26,95,180,.10)" stroke="#1a5fb4" stroke-width="2"/><ellipse cx="55" cy="45" rx="55" ry="28" fill="rgba(179,84,30,.16)" stroke="#b3541e"/><text x="65" y="105" fill="#123f6e">ST_Intersection 求交</text></g>
+                <g transform="translate(440,30)"><polygon points="42,20 78,28 70,60 40,56" fill="rgba(46,125,91,.28)" stroke="#2e7d5b" stroke-width="2"/><text x="58" y="105" fill="#1e5c42">交集小块</text></g>
+                <g transform="translate(600,30)"><rect width="140" height="70" rx="8" fill="#fff" stroke="#d3d0c5"/><text x="70" y="28" font-size="12" fill="#4a5768">Σ area</text><text x="70" y="48" font-size="12" fill="#4a5768">/ 分区面积</text><text x="70" y="64" font-size="12" fill="#4a5768">= 占比%</text></g>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M150,65 H230" marker-end="url(#ar5)"/><path d="M360,65 H440" marker-end="url(#ar5)"/><path d="M520,65 H600" marker-end="url(#ar5)"/></g>
+            </svg>
+            <figcaption><b>图 6-1</b> · 缓冲 → 求交 → 统计：叠加分析的标准组合。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">生成路线影响区（米制缓冲）</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT rt.id, rt.name,
+  ST_Buffer(rt.geom::geography, 10000)::geometry AS impact   -- 10 km
+FROM migration_route rt WHERE rt.batch_id = 1;</pre></div>
+              <div class="expect">得到沿路线的带状影响面。</div>
+            </li>
+            <li><div class="st-t">求影响区与府县的交集</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>WITH impact AS (
+  SELECT ST_Buffer(geom::geography,10000)::geometry g FROM migration_route WHERE batch_id=1)
+SELECT reg.name,
+  ST_Area(ST_Intersection(i.g, reg.geom)::geography)/1e6 AS overlap_km2
+FROM impact i JOIN hakka_region reg ON ST_Intersects(i.g, reg.geom);</pre></div>
+              <div class="expect">列出每个被影响府县的交集面积（平方公里）。</div>
+            </li>
+            <li><div class="st-t">算占比（除以分区总面积）</div>把上一步套一层，除以 <code>ST_Area(reg.geom::geography)</code> 得百分比。<div class="expect">得到"影响区占该府县面积 X%"。</div></li>
+            <li><div class="st-t">合并去重（union）</div>多条路线影响区可能重叠，用 <code>ST_Union(ST_Collect(g))</code> 合并成一个面再算总面积，避免重复计。<div class="expect">合并后总面积 ≤ 各块简单相加。</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout gotcha"><b>几何集合先合并再算：</b><code>ST_Area(ST_Union(...))</code> 与 <code>SUM(ST_Area(...))</code> 在有重叠时结果不同——前者去重、后者重复计。做"覆盖率/占比"必须用 union 去重，这是最常见的统计错误。</div>
+      <ul class="check">
+        <li>完成一条"路线影响区占各府县面积比"的完整查询。</li>
+        <li>能解释 Union 去重与 SUM 的差异并各跑一次对比。</li>
+      </ul>
+    </section>
+
+    <!-- C7 -->
+    <section class="ch" id="c7">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 7</span><h2>拓扑、约束与数据质量</h2></div>
+        <p class="obj">学习目标：诊断并修复坏几何，用约束和质检 SQL 守住"脏数据不进库"。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">坏几何（自相交的面、未闭合的环、跑错坐标系的点）不会让数据库报错，却会让叠加、缓冲、面积<b>静默算错</b>。空间数据质量靠三层防线：<b>结构约束</b>（列类型/SRID/NOT NULL/CHECK）、<b>有效性</b>（<code>ST_IsValid</code>）、<b>拓扑一致性</b>（业务规则如"路线端点要贴着节点"）。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>质量管理闭环是"<b>检查 → 定位 → 修复 → 拦截</b>"。先用体检 SQL 找出所有 invalid / empty / 越界的行；能自动修的用 <code>ST_MakeValid</code>；修不了的回到源头改。最后用 <code>CHECK</code> 约束把同类错误<b>永久挡在库门外</b>——尤其是"坐标域"检查，能把经纬度写反这种隐性炸弹直接拒收。</p>
+          <figure>
+            <svg viewBox="0 0 760 170" role="img" aria-label="坏几何修复">
+              <g font-size="11.5" fill="none" stroke-width="2">
+                <g transform="translate(20,20)"><rect width="200" height="110" rx="10" fill="#fff" stroke="#f0cdc9"/><path d="M35,30 L150,30 L150,90 L35,90 Z M35,30 L150,90 M150,30 L35,90" stroke="#b3261e"/><text x="100" y="145" text-anchor="middle" fill="#b3261e" stroke="none" font-weight="700">ST_IsValid=false（自相交）</text></g>
+                <g transform="translate(250,45)"><text x="30" y="35" text-anchor="middle" font-size="26" fill="#8997a8" stroke="none">→</text><text x="30" y="60" text-anchor="middle" font-size="11" fill="#4a5768" stroke="none">ST_MakeValid</text></g>
+                <g transform="translate(380,20)"><rect width="180" height="110" rx="10" fill="#fff" stroke="#cde9d8"/><path d="M30,30 L150,32 L148,88 L32,86 Z" stroke="#2e7d5b" fill="rgba(46,125,91,.08)"/><text x="90" y="145" text-anchor="middle" fill="#1e5c42" stroke="none" font-weight="700">修复后（有效）</text></g>
+                <g transform="translate(588,20)"><rect width="150" height="110" rx="10" fill="#eef7fb" stroke="#1a5fb4"/><text x="75" y="48" text-anchor="middle" font-size="12" fill="#123f6e" stroke="none" font-weight="700">CHECK 拦截</text><text x="75" y="72" font-size="10" fill="#4a5768" stroke="none">ST_X BETWEEN</text><text x="75" y="88" font-size="10" fill="#4a5768" stroke="none">73 AND 136</text><text x="75" y="108" font-size="10" fill="#4a5768" stroke="none">（中国经度域）</text></g>
+              </g>
+            </svg>
+            <figcaption><b>图 7-1</b> · 发现坏几何 → 修复 → 用约束在入库时拦截同类错误。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">全库体检</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>SELECT id,name FROM migration_node
+WHERE geom IS NULL OR NOT ST_IsValid(geom)
+   OR ST_X(geom) NOT BETWEEN 73 AND 136
+   OR ST_Y(geom) NOT BETWEEN 3 AND 54;   -- 越界多半是经纬度写反</pre></div>
+              <div class="expect">列出所有可疑行；理想为空。</div>
+            </li>
+            <li><div class="st-t">自动修复面</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>UPDATE hakka_region SET geom = ST_MakeValid(geom)
+WHERE NOT ST_IsValid(geom);</pre></div>
+              <div class="expect">再次体检，invalid 计数归零。</div>
+            </li>
+            <li><div class="st-t">拓扑规则：路线端点应贴着节点</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>-- 揪出"两端附近 5km 都没有节点"的孤立路线
+WITH ends AS (
+  SELECT id, ST_StartPoint(geom) p FROM migration_route
+  UNION ALL SELECT id, ST_EndPoint(geom) FROM migration_route)
+SELECT DISTINCT e.id FROM ends e
+WHERE NOT EXISTS (SELECT 1 FROM migration_node n
+  WHERE ST_DWithin(e.p::geography, n.geom::geography, 5000));</pre></div>
+              <div class="expect">返回违反拓扑的路线 id（可据此回填或修数据）。</div>
+            </li>
+            <li><div class="st-t">加 CHECK 永久拦截</div>
+              <div class="code"><div class="bar"><span class="lang">sql</span></div><pre>ALTER TABLE migration_node
+  ADD CONSTRAINT chk_china_domain CHECK (
+    ST_X(geom) BETWEEN 73 AND 136 AND ST_Y(geom) BETWEEN 3 AND 54);</pre></div>
+              <div class="expect">之后插入一个 <code>(24.29,116.12)</code> 写反的点会被直接拒绝。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout warn"><b>约束可能"卡住"历史脏数据：</b>若建约束时表里已有不合规的行，<code>ALTER ... ADD CONSTRAINT</code> 会失败。先跑第 1、2 步清干净，再加约束；或先 <code>NOT VALID</code> 再单独校验。</div>
+      <ul class="check">
+        <li>体检报告：invalid / empty / 越界三项计数为 0。</li>
+        <li>至少一条拓扑规则以查询形式落地。</li>
+        <li>成功加上一个拦截坐标写反的 CHECK。</li>
+      </ul>
+    </section>
+
+    <!-- C8 -->
+    <section class="ch" id="c8">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 8</span><h2>综合实操：建成一套可复用的迁徙空间库</h2></div>
+        <p class="obj">学习目标：把实验 1–7 串成一条完整流程，产出一个可一键重建、可查询、带质检报告的数据库。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">一个"能交付"的空间库，价值不只在有数据，而在<b>可复现</b>：任何人拿到你的 <code>init.sql</code>，都能重跑出同样的表、索引、约束和数据。这就是"基础设施即代码"在 GIS 里的样子。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>把七步按依赖顺序排成流水线，每一步都是下一步的前提：<b>建模 → 建表+约束 → 启用扩展 → 导入 → 建索引 → 查询验证 → 质检</b>。写进同一个 <code>init.sql</code> 时，顺序不能乱（先有表才能导数据，先有数据建索引才快）。交付时附一页"设计说明 + 3 条代表性空间查询 + 质检报告"，就是模块一的完整成果。</p>
+          <figure>
+            <svg viewBox="0 0 760 90" role="img" aria-label="交付流水线">
+              <defs><marker id="ar6" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="11.5" font-weight="700" text-anchor="middle" fill="#fff">
+                <rect x="8" y="24" width="98" height="42" rx="8" fill="#8f3f12"/><text x="57" y="50">建模ER</text>
+                <rect x="118" y="24" width="98" height="42" rx="8" fill="#b3541e"/><text x="167" y="50">建表+约束</text>
+                <rect x="228" y="24" width="98" height="42" rx="8" fill="#b8860b"/><text x="277" y="50">导入数据</text>
+                <rect x="338" y="24" width="98" height="42" rx="8" fill="#2e7d5b"/><text x="387" y="50">GiST索引</text>
+                <rect x="448" y="24" width="98" height="42" rx="8" fill="#1a5fb4"/><text x="497" y="50">空间查询</text>
+                <rect x="558" y="24" width="98" height="42" rx="8" fill="#7a4ea8"/><text x="607" y="50">叠加分析</text>
+                <rect x="668" y="24" width="84" height="42" rx="8" fill="#39434f"/><text x="710" y="50">质检</text>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M106,45 H118" marker-end="url(#ar6)"/><path d="M216,45 H228" marker-end="url(#ar6)"/><path d="M326,45 H338" marker-end="url(#ar6)"/><path d="M436,45 H448" marker-end="url(#ar6)"/><path d="M546,45 H558" marker-end="url(#ar6)"/><path d="M656,45 H668" marker-end="url(#ar6)"/></g>
+            </svg>
+            <figcaption><b>图 8-1</b> · 交付级 init.sql 的组织顺序。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">整理 init.sql</div>把 <code>CREATE EXTENSION</code> → 建表(含约束) → 建索引 → 示例数据 INSERT 按顺序写进一个文件，顶部加 <code>DROP TABLE IF EXISTS ... CASCADE;</code> 保证可重跑。</li>
+            <li><div class="st-t">空库重建验证</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>docker exec -i hakka-db psql -U postgres -d hakka &lt; init.sql</pre></div>
+              <div class="expect">无报错；<code>SELECT count(*)</code> 各表行数符合预期。</div>
+            </li>
+            <li><div class="st-t">跑 3 条代表性空间查询</div>分别演示：视野 BBOX、缓冲邻域、最近邻 KNN（用实验 5 配方）。<div class="expect">三条都返回合理结果且 <code>EXPLAIN</code> 命中索引。</div></li>
+            <li><div class="st-t">出质检报告</div>把实验 7 的体检 SQL 结果整理成一小表：总行数 / invalid / empty / 越界 / 拓扑违规。<div class="expect">后四项均为 0（或说明原因）。</div></li>
+            
+            <li><div class="st-t">导出 v2.1 模块化数据包与平滑弧线 GeoJSON（衔接 WebGIS 课程与论文制图）</div>使用 SQL <code>json_agg</code> 或 Python 脚本将 PostGIS 表导出为 <code>hakka-storymap-v2/data/</code> 下的标准 JSON/GeoJSON（42 节点 <code>nodes.json</code>、28 路线 <code>routes.json</code>、<code>events.json</code>、<code>flows.json</code>、<code>sources.json</code>），以及论文制图专用的 <code>fig1_hakka_nodes_42.geojson</code> 与 <code>fig1_hakka_routes_28_curved.geojson</code>，随后运行 <code>python3 build_singlefile.py --no-audio</code> 编译出 1.81 MB 离线教学版 HTML。<div class="expect">数据库修改后 10 秒内即可在浏览器双击验证新版虚弧线地图效果。</div></li>
+            <li><div class="st-t">打包提交</div>交付 <code>init.sql + ER 图 + 3 条查询 + 质检报告</code>。<div class="expect">同学拿到能独立重跑并得到相同结果。</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout task"><b>进阶挑战（选做）：</b>① 用 <code>ST_Subdivide</code> 把大面切小，量化它对 <code>ST_Intersection</code> 的提速；② 建一个"按批次聚合节点数"的<b>物化视图</b>并用 <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> 增量刷新；③ 把你自己的专题（流域监测 / 校园建筑）复制这套流程，替换 ER 与数据。</div>
+      <div class="callout tip"><b>通关标准：</b>能在 30 分钟内，从一张空白库出发，独立建出"带约束 + 带 GiST 索引 + 数据干净 + 可复现"的专题空间库，并写出 5 条有意义的空间查询。做到这一步，空间数据库这门课的实验部分你就真正掌握了——下一步，去《WebGIS 设计与开发》把它变成能看的地图。</div>
+    </section>
+
+    <footer class="end">
+      <p>本指导书为开放教育资源，命令与图示可直接在 PostgreSQL 16 + PostGIS 3.4 环境复现。配套教师版《WebGIS 全链路课程实验指导书》同目录可查。</p>
+    </footer>
+  </main>
+</div>
+<button class="toplink" id="topBtn">↑</button>
+<script>
+(function(){
+  var toc=document.getElementById('toc'),btn=document.getElementById('menuBtn'),scrim=document.getElementById('scrim');
+  if(btn)btn.onclick=function(){toc.classList.toggle('open');scrim.classList.toggle('open');};
+  if(scrim)scrim.onclick=function(){toc.classList.remove('open');scrim.classList.remove('open');};
+  toc.addEventListener('click',function(e){if(e.target.closest('a')&&innerWidth<=960){toc.classList.remove('open');scrim.classList.remove('open');}});
+  document.querySelectorAll('.code').forEach(function(b){var pre=b.querySelector('pre'),bar=b.querySelector('.bar');if(!pre||!bar)return;var c=document.createElement('button');c.className='copy';c.textContent='复制';c.onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(pre.innerText).then(function(){c.textContent='已复制';c.classList.add('done');setTimeout(function(){c.textContent='复制';c.classList.remove('done');},1300);});};bar.appendChild(c);});
+  var links=[].slice.call(document.querySelectorAll('.toc a.item')),map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('active');});var a=map[e.target.id];if(a)a.classList.add('active');}});},{rootMargin:'-10% 0px -80% 0px'});
+  document.querySelectorAll('section.ch').forEach(function(s){if(map[s.id])obs.observe(s);});
+  var top=document.getElementById('topBtn');addEventListener('scroll',function(){top.classList.toggle('show',scrollY>600);});top.onclick=function(){scrollTo({top:0,behavior:'smooth'});};
+})();
+</script>
+</body>
+</html>

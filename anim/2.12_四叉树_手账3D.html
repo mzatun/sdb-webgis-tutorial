@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2.12 四叉树空间索引 · 3D 手账原理动画</title>
+  <script src="../assets/tailwind-3.4.17.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper-bg: #FBF6EC;
+      --paper-card: #FFFDF8;
+      --desk-bg: #EAE0CF;
+      --ink: #3B281B;
+      --ink-soft: #6B4E3B;
+      --amber: #C97D3D;
+      --terracotta: #C25943;
+      --sage: #6E8F64;
+      --slate: #4A7282;
+      --line-soft: #DFD2BE;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image:
+        radial-gradient(rgba(123, 75, 42, 0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #EFE6D5 0%, #E4D7C1 100%);
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "Kaiti SC", "PingFang SC", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-hand {
+      font-family: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif;
+    }
+    .font-script {
+      font-family: "Caveat", "ZCOOL XiaoWei", cursive;
+    }
+
+    .journal-sheet {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(110, 82, 58, 0.17) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 2px solid #D8C7AE;
+      box-shadow:
+        0 14px 36px rgba(59, 40, 27, 0.12),
+        0 2px 6px rgba(59, 40, 27, 0.08),
+        inset 0 0 40px rgba(215, 193, 160, 0.24);
+      position: relative;
+    }
+
+    .sketch-box {
+      background: var(--paper-card);
+      border: 1.8px solid var(--ink);
+      border-radius: 14px 18px 15px 17px / 16px 14px 18px 15px;
+      box-shadow: 3px 3px 0px rgba(59, 40, 27, 0.12);
+    }
+
+    .sketch-box-soft {
+      background: #FDF9F0;
+      border: 1.5px dashed #B99F82;
+      border-radius: 12px 14px 12px 15px;
+    }
+
+    .washi-tape {
+      position: absolute;
+      height: 20px;
+      width: 88px;
+      opacity: 0.82;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(59, 40, 27, 0.1);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 25%, 96% 52%, 100% 78%, 97% 100%, 2% 98%, 0% 72%, 4% 48%, 0% 22%);
+    }
+    .washi-sage {
+      background: repeating-linear-gradient(45deg, rgba(126,154,116,.72), rgba(126,154,116,.72) 6px, rgba(154,180,144,.78) 6px, rgba(154,180,144,.78) 12px);
+    }
+    .washi-amber {
+      background: repeating-linear-gradient(-45deg, rgba(217,155,92,.65), rgba(217,155,92,.65) 7px, rgba(232,182,127,.72) 7px, rgba(232,182,127,.72) 14px);
+    }
+    .washi-terra {
+      background: repeating-linear-gradient(45deg, rgba(198,102,82,.62), rgba(198,102,82,.62) 6px, rgba(214,128,109,.70) 6px, rgba(214,128,109,.70) 12px);
+    }
+    .washi-slate {
+      background: repeating-linear-gradient(-45deg, rgba(74,114,130,.58), rgba(74,114,130,.58) 6px, rgba(105,145,161,.65) 6px, rgba(105,145,161,.65) 12px);
+    }
+
+    .notebook-rings { display: none; }
+    @media (min-width: 1024px) {
+      .notebook-rings {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        position: absolute;
+        left: -13px;
+        top: 28px;
+        bottom: 28px;
+        width: 24px;
+        pointer-events: none;
+        z-index: 20;
+      }
+      .ring-item {
+        width: 24px;
+        height: 11px;
+        border-radius: 999px;
+        border: 2.2px solid #5B4331;
+        background: linear-gradient(90deg, #9A7D63 0%, #D9C4AA 45%, #6A4F3B 100%);
+        box-shadow: 0 2px 3px rgba(59, 40, 27, 0.25);
+      }
+    }
+
+    .step-tab {
+      transition: all 0.2s ease;
+      border: 1.6px solid #CDBBA2;
+      background: #F7EFE0;
+      color: #6B4E3B;
+    }
+    .step-tab:hover {
+      border-color: var(--ink);
+      background: #FFF9EE;
+      transform: translateY(-1px);
+    }
+    .step-tab.active {
+      background: #FFFDF8;
+      border: 2px solid var(--ink);
+      color: var(--ink);
+      box-shadow: 2.5px 2.5px 0 rgba(59, 40, 27, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .sketch-btn {
+      border: 1.8px solid var(--ink);
+      background: #FFFDF8;
+      color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(59, 40, 27, 0.16);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .sketch-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 rgba(59, 40, 27, 0.2);
+      background: #FFF7E8;
+    }
+    .sketch-btn:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 rgba(59, 40, 27, 0.16);
+    }
+    .sketch-btn.primary {
+      background: #3B281B;
+      color: #FFFDF8;
+    }
+    .sketch-btn.primary:hover:not(:disabled) {
+      background: #523928;
+    }
+    .sketch-btn.active-pill {
+      background: #FCEAD9;
+      border-color: var(--terracotta);
+      color: #8C3322;
+    }
+
+    input[type="range"].journal-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #E8DBC5;
+      border: 1.4px solid #8A6F56;
+      outline: none;
+    }
+    input[type="range"].journal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #C25943;
+      border: 2px solid #3B281B;
+      cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 rgba(59, 40, 27, 0.25);
+    }
+
+    .canvas-stage {
+      background:
+        radial-gradient(circle at 50% 35%, rgba(255, 253, 248, 0.96) 0%, rgba(247, 239, 224, 0.92) 72%, rgba(238, 227, 208, 0.88) 100%);
+      border: 1.5px solid #D2C0A6;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+
+    .formula-block {
+      font-family: "Times New Roman", "Noto Serif SC", serif;
+      background: #FBF5E8;
+      border: 1.4px solid #D7C5AC;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-6">
+  <main class="max-w-[1380px] mx-auto journal-sheet rounded-[22px] p-4 sm:p-6 lg:pl-10 lg:pr-7">
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#D6C4AA]">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl border-2 border-[#3B281B] bg-[#FCEAD9] flex items-center justify-center shadow-[2px_2px_0_rgba(59,40,27,0.18)] shrink-0">
+          <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" stroke="#3B281B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="28" height="28" rx="3" fill="#FFFDF8"/>
+            <line x1="18" y1="4" x2="18" y2="32"/>
+            <line x1="4" y1="18" x2="32" y2="18"/>
+            <line x1="25" y1="18" x2="25" y2="32" stroke="#C25943" stroke-dasharray="2 2"/>
+            <line x1="18" y1="25" x2="32" y2="25" stroke="#C25943" stroke-dasharray="2 2"/>
+            <circle cx="22" cy="22" r="2.2" fill="#C25943" stroke="none"/>
+            <circle cx="28" cy="28" r="2.2" fill="#4A7282" stroke="none"/>
+            <circle cx="11" cy="11" r="2.2" fill="#6E8F64" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-baseline gap-2">
+            <h1 class="font-hand text-2xl sm:text-3xl tracking-wide text-[#3B281B]">四叉树空间索引原理手账</h1>
+            <span class="font-script text-xl text-[#4A7282] font-bold">Quadtree · 大纲 2.4</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#6B4E3B] mt-0.5">
+            城市 POI 密集痛点 × 空间四象限递归分裂 × 3D 索引金字塔 × 路径剪枝查询
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="全册导航.html" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold no-underline">← 全册导航</a>
+        <button id="btnAutoPlay" class="sketch-btn active-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">
+          自动连播：开
+        </button>
+        <button id="btnReplay" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">
+          ↺ 重播全流程
+        </button>
+      </div>
+    </header>
+
+    <!-- 5 Step Tabs -->
+    <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-4" aria-label="原理步骤导航">
+      <button class="step-tab active rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="0">
+        <span class="w-6 h-6 rounded-full bg-[#C25943] text-[#FFFDF8] text-xs font-bold flex items-center justify-center shrink-0">1</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">密集痛点</div>
+          <div class="text-[11px] opacity-75 truncate">城市POI全表扫描</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="1">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">2</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">首次四分</div>
+          <div class="text-[11px] opacity-75 truncate">切NW/NE/SW/SE</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="2">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">3</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">递归建树</div>
+          <div class="text-[11px] opacity-75 truncate">密集深·稀疏浅</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="3">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">4</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">路径寻址</div>
+          <div class="text-[11px] opacity-75 truncate">树枝下钻·剪枝</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5 col-span-2 sm:col-span-1" data-step="4">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">5</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">容量权衡</div>
+          <div class="text-[11px] opacity-75 truncate">vs B树 · 边界</div>
+        </div>
+      </button>
+    </nav>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols: 3D Interactive Stage + Leaf Table -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="sketch-box p-3.5 sm:p-4 relative">
+          <div class="washi-tape washi-terra -top-2.5 left-1/2 -translate-x-1/2 -rotate-1"></div>
+
+          <!-- Stage Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#C25943] text-[#FFFDF8]">STEP 01</span>
+              <h2 id="stageTitle" class="font-hand text-lg sm:text-xl text-[#3B281B]">城市 POI 聚集分布 · 为什么不能逐个硬找？</h2>
+            </div>
+            <div id="stageTelemetry" class="mono text-xs px-2.5 py-1 rounded-lg bg-[#EDF4F7] border border-[#B5CDD7] text-[#355A68]">
+              cap=3 · 叶子 7 · 最深 2层
+            </div>
+          </div>
+
+          <!-- 3D Canvas -->
+          <div id="canvasWrap" class="canvas-stage w-full h-[390px] sm:h-[430px]">
+            <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-2.5 left-3 text-[11px] text-[#6B4E3B] bg-[#FFFDF8]/85 px-2.5 py-1 rounded-lg border border-[#D8C7AE] pointer-events-none">
+              🖱️ 拖拽旋转 3D 空间与索引树 · 滚轮缩放
+            </div>
+            <button id="btnResetCam" class="absolute bottom-2.5 right-3 text-[11px] px-2.5 py-1 rounded-lg bg-[#FFFDF8]/90 border border-[#8A6F56] text-[#3B281B] hover:bg-[#FCEAD9] cursor-pointer">
+              重置视角
+            </button>
+          </div>
+
+          <!-- Timeline Scrubber -->
+          <div class="mt-3">
+            <div class="flex items-center justify-between text-[11px] text-[#6B4E3B] mb-1 px-0.5">
+              <span>01 密集痛点</span>
+              <span>02 首次四分</span>
+              <span>03 递归建树</span>
+              <span>04 路径寻址</span>
+              <span>05 容量权衡</span>
+            </div>
+            <div id="progressTrack" class="h-2.5 w-full rounded-full bg-[#EFE5D3] border border-[#B99F82] overflow-hidden cursor-pointer relative">
+              <div id="progressFill" class="h-full bg-gradient-to-r from-[#C25943] via-[#C97D3D] to-[#6E8F64] transition-[width] duration-75" style="width: 10%"></div>
+            </div>
+          </div>
+
+          <!-- Playback & View Mode Controls -->
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="btnPrev" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">‹ 上一步</button>
+              <button id="btnPlayPause" class="sketch-btn primary px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">⏸ 暂停演示</button>
+              <button id="btnNext" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">下一步 ›</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[#6B4E3B]">3D视角：</span>
+              <button class="sketch-btn active-pill px-2.5 py-1 rounded-lg view-btn" data-view="sync">图树联动</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="flat">俯视格网</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="tall">拉高树层</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Left: Leaf Address Ledger & Concrete-to-Abstract Legend -->
+        <div class="sketch-box p-4 relative">
+          <div class="washi-tape washi-slate -top-2.5 left-8 rotate-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 class="font-hand text-lg text-[#3B281B]">实时叶子节点账本（空间地址 = 从根到叶的路径）</h3>
+            <span id="leafSummaryBadge" class="mono text-xs px-2 py-0.5 rounded bg-[#FAF1E2] border border-[#D4BD9C] text-[#8C4D27]">
+              追踪 P1 → SE-NW
+            </span>
+          </div>
+          <div id="leafGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Right 5 cols: Principle Card + Interactive Lab + Formula Derivation -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Principle Card -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-amber -top-2.5 right-8 rotate-2"></div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 id="cardTitle" class="font-hand text-xl text-[#3B281B]">01 从真实城市痛点出发</h3>
+            <span id="cardTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FCEAD9] text-[#A2402C] border border-[#E2A898]">具象痛点</span>
+          </div>
+          <p id="cardIntro" class="text-sm leading-relaxed text-[#4E3829] mb-3"></p>
+          <ul id="cardBullets" class="space-y-1.5 text-xs sm:text-[13px] text-[#5B4231] list-none p-0 m-0"></ul>
+          <div id="cardTip" class="mt-3 p-2.5 sketch-box-soft text-xs text-[#6B4E3B] leading-relaxed"></div>
+        </div>
+
+        <!-- Interactive Parameter Lab & Classroom Prediction -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-sage -top-2.5 left-10 -rotate-2"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-hand text-xl text-[#3B281B]">四叉树交互实验台</h3>
+            <span class="mono text-[11px] text-[#6B4E3B]">12 个城市 POI 实算</span>
+          </div>
+
+          <!-- Capacity Slider -->
+          <div class="mb-3.5">
+            <div class="flex justify-between items-baseline text-xs sm:text-sm mb-1">
+              <span class="font-semibold text-[#3B281B]">叶子最大容量 <span class="mono">cap</span></span>
+              <span id="valCap" class="mono font-bold text-[#C25943] text-base">3 点/叶</span>
+            </div>
+            <input id="slCap" type="range" min="2" max="5" step="1" value="3" class="journal-slider" />
+            <div class="flex justify-between text-[11px] text-[#7D634E] mt-1">
+              <span>2 (分裂最细·树深)</span>
+              <span>3 (推荐)</span>
+              <span>4</span>
+              <span>5 (浅树·省空间)</span>
+            </div>
+          </div>
+
+          <!-- Tracked POI Selector -->
+          <div class="mb-3.5">
+            <div class="text-xs font-semibold text-[#3B281B] mb-1.5">选择要追踪下钻的 POI 目标点：</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="sketch-btn active-pill px-2 py-1.5 rounded-xl text-left track-btn" data-track="0">
+                <div class="font-bold text-xs">P1 商圈核心</div>
+                <div class="text-[10px] opacity-80">密集聚集区</div>
+              </button>
+              <button class="sketch-btn px-2 py-1.5 rounded-xl text-left track-btn" data-track="1">
+                <div class="font-bold text-xs">P9 西郊公园</div>
+                <div class="text-[10px] opacity-80">稀疏分布区</div>
+              </button>
+              <button class="sketch-btn px-2 py-1.5 rounded-xl text-left track-btn" data-track="2">
+                <div class="font-bold text-xs">P11 南侧驿站</div>
+                <div class="text-[10px] opacity-80">底部边缘区</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mini Classroom Quiz -->
+          <div class="p-2.5 rounded-xl bg-[#FAF4E8] border border-dashed border-[#C7B296]">
+            <div class="text-xs font-bold text-[#3B281B] mb-1.5">📝 课堂先猜：12 个点、容量 cap=3 时，会分裂出几个叶子？</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button class="sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt" data-ans="3">3 个</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt" data-ans="5">5 个</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt" data-ans="7">7 个</button>
+              <span id="quizFeedback" class="text-xs text-[#6B4E3B] ml-1">点击选项检验直觉</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Mathematical & Algorithmic Derivation -->
+        <div class="sketch-box p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="font-hand text-xl text-[#3B281B]">实时演算与复杂度对比</h3>
+            <span class="mono text-[11px] text-[#4A7282]">实时同步参数</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+            <div class="p-2 rounded-xl bg-[#FAF3E6] border border-[#E0CEB4]">
+              <div class="text-[11px] text-[#6B4E3B]">叶子总数</div>
+              <div id="mLeaves" class="mono text-lg font-bold text-[#C25943]">7</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[#EEF4F7] border border-[#C3D8E0]">
+              <div class="text-[11px] text-[#4A7282]">最大树深</div>
+              <div id="mDepth" class="mono text-lg font-bold text-[#355A68]">2 层</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[#EFF5EC] border border-[#C7D9C0]">
+              <div class="text-[11px] text-[#4F7045]">定位检查点数</div>
+              <div id="mCompare" class="mono text-lg font-bold text-[#3E5E35]">2 / 12</div>
+            </div>
+          </div>
+
+          <div class="formula-block text-xs sm:text-[13px] space-y-1.5 text-[#3B281B]">
+            <div><b>1. 递归分裂判据：</b>若节点点数 <span class="mono">|P(v)| &gt; cap</span>，则按中心 <span class="mono">(xₘ, yₘ)</span> 一分为四（NW / NE / SW / SE）。</div>
+            <div><b>2. 空间编码地址：</b><span id="fPathLine" class="mono text-[#C25943] font-bold">P1(0.675, 0.396) → SE → NW</span>，仅需下钻 <span id="fHops" class="mono font-bold">2</span> 次即直达叶子，跳过其余 <span id="fPruned" class="mono font-bold">83%</span> 空间。</div>
+            <div><b>3. B 树 vs 四叉树：</b>B 树按 <b>1D 属性键</b>（如 ID/价格）排序；四叉树按 <b>2D 空间坐标</b>递归剖分，专为地理聚集数据而生。</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (function() {
+    // ============================================================
+    // 1. Domain Kernel: Exact 12-point dataset from Syllabus 2.12
+    // ============================================================
+    const POINTS = [
+      { id: 1,  x: 0.675, y: 0.396, name: 'P1 咖啡馆', type: 'cbd' },
+      { id: 2,  x: 0.600, y: 0.509, name: 'P2 书店',   type: 'cbd' },
+      { id: 3,  x: 0.772, y: 0.526, name: 'P3 地铁口', type: 'cbd' },
+      { id: 4,  x: 0.699, y: 0.360, name: 'P4 影院',   type: 'cbd' },
+      { id: 5,  x: 0.793, y: 0.370, name: 'P5 商厦',   type: 'cbd' },
+      { id: 6,  x: 0.638, y: 0.596, name: 'P6 医院',   type: 'cbd' },
+      { id: 7,  x: 0.715, y: 0.619, name: 'P7 银行',   type: 'cbd' },
+      { id: 8,  x: 0.755, y: 0.595, name: 'P8 广场',   type: 'cbd' },
+      { id: 9,  x: 0.193, y: 0.506, name: 'P9 西郊园', type: 'suburb' },
+      { id: 10, x: 0.403, y: 0.276, name: 'P10 湖畔',  type: 'suburb' },
+      { id: 11, x: 0.520, y: 0.062, name: 'P11 南驿站',type: 'edge' },
+      { id: 12, x: 0.211, y: 0.520, name: 'P12 苗圃',  type: 'suburb' }
+    ];
+    const TRACK_IDS = [0, 8, 10]; // P1, P9, P11
+
+    function getQuad(pt, x0, y0, x1, y1) {
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      return (pt.y < my ? 'S' : 'N') + (pt.x < mx ? 'W' : 'E');
+    }
+
+    function buildQuadtree(cap) {
+      const nodes = [], leaves = [], paths = [];
+      const root = { x0: 0, y0: 0, x1: 1, y1: 1, path: '', label: 'ROOT', depth: 0, count: POINTS.length, leaf: false, ids: [], children: [] };
+      function rec(nd, ids) {
+        nd.ids = ids.slice();
+        nodes.push(nd);
+        if (ids.length <= cap) {
+          nd.leaf = true;
+          leaves.push(nd);
+          ids.forEach(i => paths[i] = nd.path || 'ROOT');
+          return;
+        }
+        const mx = (nd.x0 + nd.x1) / 2, my = (nd.y0 + nd.y1) / 2;
+        const groups = { NW: [], NE: [], SW: [], SE: [] };
+        ids.forEach(i => groups[getQuad(POINTS[i], nd.x0, nd.y0, nd.x1, nd.y1)].push(i));
+        for (const q of ['NW', 'NE', 'SW', 'SE']) {
+          if (!groups[q].length) continue;
+          const child = {
+            x0: q.includes('W') ? nd.x0 : mx,
+            x1: q.includes('W') ? mx : nd.x1,
+            y0: q.startsWith('S') ? nd.y0 : my,
+            y1: q.startsWith('S') ? my : nd.y1,
+            path: nd.path ? nd.path + '-' + q : q,
+            label: q,
+            depth: nd.depth + 1,
+            count: groups[q].length,
+            leaf: false,
+            ids: [],
+            children: []
+          };
+          nd.children.push(child);
+          rec(child, groups[q]);
+        }
+      }
+      rec(root, POINTS.map((_, i) => i));
+      const maxDepth = Math.max(...leaves.map(l => l.depth));
+      return { root, nodes, leaves, paths, maxDepth, leafCount: leaves.length };
+    }
+
+    // ============================================================
+    // 2. Step Pedagogical Scripts (Concrete -> Abstract -> Concrete)
+    // ============================================================
+    const STEPS = [
+      {
+        badge: 'STEP 01',
+        stageTitle: '城市 POI 聚集分布 · 为什么不能逐个硬找？',
+        cardTitle: '01 从真实城市痛点出发',
+        tag: '具象痛点',
+        intro: '现实世界的地理要素从不均匀分布：右半边商圈高楼林立、挤着 8 个 POI，左半边郊区公园只有零星几个点。如果不建索引，每次找附近的点都要把全城 12 个点逐一算一遍距离。',
+        bullets: [
+          '• <b>全表扫描 O(N)</b>：红色扫描环必须挨个检查每个坐标，数据量到百万级时查询彻底卡死。',
+          '• <b>核心启发</b>：既然“空间”能切分，能不能像查快递省-市-区一样，把密集商圈切细、稀疏郊区粗放？'
+        ],
+        tip: '💡 观察 3D 沙盘：右侧商圈（暖色建筑群）密密麻麻，左侧公园区非常空旷——这就是空间索引大显身手的真实场景。',
+        duration: 5.5
+      },
+      {
+        badge: 'STEP 02',
+        stageTitle: '首次四分 · 横竖中线切出 NW / NE / SW / SE',
+        cardTitle: '02 空间一分为四，长出第一层树',
+        tag: '空间剖分',
+        intro: '从整张地图（ROOT 根节点）出发，沿横竖中线垂直切两刀，空间立刻分成西北(NW)、东北(NE)、西南(SW)、东南(SE)四个象限，上方同步长出 4 根 3D 树枝。',
+        bullets: [
+          '• <b>容量门限 cap</b>：每个叶子最多只能装下 cap 个点（当前默认 3 个）。',
+          '• <b>冷热分化</b>：左侧 NW、SW 象限点数 ≤ cap，立刻“达标封口”；右侧商圈象限超载亮红灯，必须继续切！'
+        ],
+        tip: '💡 看地图上方悬浮的 3D 节点：每个树节点正下方就是它管辖的地面区域，“树结构”与“二维网格”一一对应。',
+        duration: 5.5
+      },
+      {
+        badge: 'STEP 03',
+        stageTitle: '递归建树 · 密集处分裂更深，稀疏处早早停住',
+        cardTitle: '03 自适应深度：密集深、稀疏浅',
+        tag: '递归核心',
+        intro: '对超载的商圈象限再次“一分为四”，直到每一块地面里的点数都 ≤ cap。你可以直观看到：上方 3D 索引树在右侧商圈“拔高延伸”，在左侧郊区“浅尝辄止”。',
+        bullets: [
+          '• <b>不浪费内存</b>：稀疏郊区不再无意义细分，避免规则格网（Grid）产生的大量空桶。',
+          '• <b>局部高精度</b>：商圈被精细切分成小格，保证每片叶子只装极少量点，检索极快。'
+        ],
+        tip: '💡 试试拖动右侧“叶子最大容量 cap”滑块：从 5 降到 2，看 3D 索引金字塔如何实时向上生长分裂！',
+        duration: 6.0
+      },
+      {
+        badge: 'STEP 04',
+        stageTitle: '路径寻址 · 沿 3D 树枝精准下钻，瞬间剪枝',
+        cardTitle: '04 叶子路径就是点的“空间门牌号”',
+        tag: '剪枝检索',
+        intro: '查找目标点时，不再扫描全图！激光束从空中 ROOT 节点出发，逐层判断坐标落入哪一象限，沿唯一路径直达对应叶子，其余无关象限整片“剪枝”跳过。',
+        bullets: [
+          '• <b>空间编码</b>：每一层的象限选择拼在一起（如 SE-NW），就是这个点的空间地址。',
+          '• <b>效率飞跃</b>：原本要查 12 个点，现在只查目标叶子里的 2~3 个点，数据越大提速越惊人。'
+        ],
+        tip: '💡 点击右侧“P1 商圈 / P9 郊区 / P11 南驿站”按钮，对比密集区（下钻深）与稀疏区（1步直达）的激光路径差异！',
+        duration: 6.0
+      },
+      {
+        badge: 'STEP 05',
+        stageTitle: '容量权衡 · 树深 vs 扫描量，及与 B 树的本质区别',
+        cardTitle: '05 工程取舍与模型边界',
+        tag: '对比升华',
+        intro: '四叉树并非容量越小越好：cap 过小会导致树过深、节点维护开销大；cap 过大则退化成粗格子。同时务必区分大纲并列的两种索引：B 树管属性，四叉树管空间。',
+        bullets: [
+          '• <b>B 树 vs 四叉树</b>：B 树按一维键值（如编号、时间）有序排列；四叉树按二维 (X,Y) 空间递归剖分。',
+          '• <b>工程边界</b>：若多个点坐标完全重合，理论会无限分裂，真实数据库必须设置“最大深度”或“最小格宽”兜底。'
+        ],
+        tip: '💡 自由拖拽 3D 视角或切换“拉高树层”，从侧面俯瞰整座四叉树如何把二维城市空间映射成一棵层次分明的树。',
+        duration: 6.0
+      }
+    ];
+
+    // ============================================================
+    // 3. Zero-WebGL INK3D Software 3D Engine (Canvas 2D)
+    // ============================================================
+    class Ink3D {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.yaw = -0.62;
+        this.pitch = 0.62;
+        this.zoom = 1.04;
+        this.items = [];
+      }
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.clientWidth || 640;
+        const h = this.canvas.clientHeight || 400;
+        if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+          this.canvas.width = Math.round(w * dpr);
+          this.canvas.height = Math.round(h * dpr);
+        }
+        this.w = w;
+        this.h = h;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      project(x, y, z) {
+        // World coords: x in [-1,1], y (depth/north) in [-1,1], z (up) in [0, 2]
+        const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+        const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+        const rz = z - 0.55;
+        const py = ry * cp - rz * sp;
+        const pz = ry * sp + rz * cp;
+        const dist = 4.6;
+        const persp = dist / (dist + py);
+        const scale = Math.min(this.w, this.h) * 0.43 * this.zoom * persp;
+        return {
+          sx: this.w * 0.5 + rx * scale,
+          sy: this.h * 0.56 - pz * scale,
+          depth: py,
+          scale
+        };
+      }
+      clear() {
+        this.items.length = 0;
+        this.ctx.clearRect(0, 0, this.w, this.h);
+      }
+      poly(pts, opts = {}) {
+        const proj = pts.map(p => this.project(p[0], p[1], p[2]));
+        const depth = proj.reduce((s, p) => s + p.depth, 0) / proj.length + (opts.bias || 0);
+        this.items.push({ kind: 'poly', proj, depth, opts });
+      }
+      line(a, b, opts = {}) {
+        const pa = this.project(a[0], a[1], a[2]);
+        const pb = this.project(b[0], b[1], b[2]);
+        const depth = (pa.depth + pb.depth) * 0.5 + (opts.bias || 0);
+        this.items.push({ kind: 'line', pa, pb, depth, opts });
+      }
+      dot(p, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'dot', pp, depth: pp.depth + (opts.bias || 0), opts });
+      }
+      text(p, str, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'text', pp, str, depth: pp.depth + (opts.bias || -0.2), opts });
+      }
+      box(cx, cy, z0, sx, sy, sz, colors) {
+        const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z1 = z0 + sz;
+        const stroke = colors.stroke || '#3B281B';
+        const lw = colors.lw || 1.1;
+        this.poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], { fill: colors.top, stroke, lw });
+        this.poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], { fill: colors.front, stroke, lw });
+        this.poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], { fill: colors.side, stroke, lw });
+        this.poly([[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], { fill: colors.side, stroke, lw });
+        this.poly([[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]], { fill: colors.front, stroke, lw });
+      }
+      flush() {
+        this.items.sort((a, b) => b.depth - a.depth);
+        const ctx = this.ctx;
+        for (const it of this.items) {
+          if (it.kind === 'poly') {
+            const { proj, opts } = it;
+            ctx.beginPath();
+            proj.forEach((p, idx) => idx ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy));
+            ctx.closePath();
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) {
+              ctx.strokeStyle = opts.stroke;
+              ctx.lineWidth = opts.lw || 1.2;
+              if (opts.dash) ctx.setLineDash(opts.dash);
+              ctx.stroke();
+              if (opts.dash) ctx.setLineDash([]);
+            }
+          } else if (it.kind === 'line') {
+            const { pa, pb, opts } = it;
+            ctx.beginPath();
+            ctx.moveTo(pa.sx, pa.sy);
+            ctx.lineTo(pb.sx, pb.sy);
+            ctx.strokeStyle = opts.stroke || '#3B281B';
+            ctx.lineWidth = opts.lw || 1.5;
+            ctx.lineCap = 'round';
+            if (opts.dash) ctx.setLineDash(opts.dash);
+            ctx.stroke();
+            if (opts.dash) ctx.setLineDash([]);
+          } else if (it.kind === 'dot') {
+            const { pp, opts } = it;
+            const r = (opts.r || 5) * (opts.scaleWithDepth ? Math.max(0.65, pp.scale / 170) : 1);
+            ctx.beginPath();
+            ctx.arc(pp.sx, pp.sy, r, 0, Math.PI * 2);
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.6; ctx.stroke(); }
+          } else if (it.kind === 'text') {
+            const { pp, str, opts } = it;
+            ctx.font = opts.font || '600 11px "Noto Serif SC", sans-serif';
+            const align = opts.anchor === 'middle' ? 'center' : (opts.anchor || 'center');
+            ctx.textAlign = align;
+            ctx.textBaseline = 'middle';
+            if (opts.bg) {
+              const m = ctx.measureText(str);
+              const pw = m.width + 10, ph = 18;
+              const bx = align === 'center' ? pp.sx - pw / 2 : (align === 'left' ? pp.sx - 4 : pp.sx - pw + 4);
+              ctx.fillStyle = opts.bg;
+              ctx.beginPath();
+              ctx.roundRect(bx, pp.sy - ph / 2, pw, ph, 5);
+              ctx.fill();
+              if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1.1; ctx.stroke(); }
+            }
+            ctx.fillStyle = opts.color || '#3B281B';
+            ctx.fillText(str, pp.sx, pp.sy);
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // 4. State & DOM Bindings
+    // ============================================================
+    const state = {
+      step: 0,
+      stepTime: 0,
+      playing: true,
+      autoContinue: true,
+      cap: 3,
+      trackIdx: 0,
+      viewMode: 'sync', // sync | flat | tall
+      tree: buildQuadtree(3),
+      targetYaw: -0.62,
+      targetPitch: 0.62
+    };
+
+    const canvas = document.getElementById('sceneCanvas');
+    const engine = new Ink3D(canvas);
+
+    function mapToWorld(nx, ny) {
+      return [(nx - 0.5) * 1.9, (ny - 0.5) * 1.9];
+    }
+
+    function getTreeElevation(depth, maxDepth) {
+      if (state.viewMode === 'flat') return 0.02;
+      const baseTop = state.viewMode === 'tall' ? 1.55 : 1.18;
+      const gap = state.viewMode === 'tall' ? 0.42 : 0.31;
+      return Math.max(0.22, baseTop - depth * gap);
+    }
+
+    // ============================================================
+    // 5. Render 3D Scene (Concrete City + Floating 3D Quadtree)
+    // ============================================================
+    function drawScene(now) {
+      engine.resize();
+      engine.clear();
+
+      // Smooth camera interpolation for viewMode presets
+      engine.yaw += (state.targetYaw - engine.yaw) * 0.08;
+      engine.pitch += (state.targetPitch - engine.pitch) * 0.08;
+
+      const T = state.tree;
+      const step = state.step;
+      const prog = Math.min(1, state.stepTime / STEPS[step].duration);
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.005);
+      const trackedPointIdx = TRACK_IDS[state.trackIdx];
+      const trackedPath = T.paths[trackedPointIdx] || 'ROOT';
+
+      // Determine how many levels of splits to show based on current step
+      let visibleDepth = T.maxDepth;
+      if (step === 0) visibleDepth = 0;
+      else if (step === 1) visibleDepth = prog > 0.15 ? 1 : 0;
+      else if (step === 2) {
+        const frac = Math.min(1, prog * 1.25);
+        visibleDepth = Math.max(1, Math.ceil(frac * T.maxDepth));
+      } else {
+        visibleDepth = T.maxDepth;
+      }
+
+      // 5.1 Base Wooden Map Slab
+      engine.poly([[-1.04,-1.04,-0.08],[1.04,-1.04,-0.08],[1.04,1.04,-0.08],[-1.04,1.04,-0.08]], {
+        fill: '#E5D6BE', stroke: '#8E7358', lw: 1.5, bias: 0.4
+      });
+      engine.poly([[-0.98,-0.98,0],[0.98,-0.98,0],[0.98,0.98,0],[-0.98,0.98,0]], {
+        fill: '#FBF5E8', stroke: '#3B281B', lw: 1.8, bias: 0.35
+      });
+
+      // Subtle concrete city geography: West Park (green patch) + East CBD (warm plaza)
+      engine.poly([[-0.92,-0.82,0.004],[-0.08,-0.82,0.004],[-0.08,0.88,0.004],[-0.92,0.88,0.004]], {
+        fill: 'rgba(130, 165, 118, 0.13)', stroke: null, bias: 0.33
+      });
+      engine.poly([[0.06,-0.45,0.004],[0.88,-0.45,0.004],[0.88,0.68,0.004],[0.06,0.68,0.004]], {
+        fill: 'rgba(209, 145, 92, 0.14)', stroke: null, bias: 0.33
+      });
+      engine.text([-0.55, 0.78, 0.02], '西郊公园（稀疏区）', { color: '#537349', font: '600 10px "Noto Serif SC"' });
+      engine.text([0.50, 0.78, 0.02], '中央商圈（密集聚集区）', { color: '#9E4632', font: '600 10px "Noto Serif SC"' });
+
+      // 5.2 Leaf / Quadrant Ground Shading
+      for (const nd of T.nodes) {
+        const isShownLeaf = nd.leaf || nd.depth === visibleDepth;
+        if (nd.depth > visibleDepth || !isShownLeaf) continue;
+        if (step === 0) continue;
+
+        const [x0, y0] = mapToWorld(nd.x0, nd.y0);
+        const [x1, y1] = mapToWorld(nd.x1, nd.y1);
+        const isTrackedLeaf = (step >= 3) && ((nd.path || 'ROOT') === trackedPath);
+        const isOverloaded = !nd.leaf && nd.depth === visibleDepth;
+
+        let fill = 'rgba(74, 114, 130, 0.06)';
+        let stroke = 'rgba(140, 110, 75, 0.6)';
+        let lw = 1.2;
+
+        if (isTrackedLeaf) {
+          fill = `rgba(194, 89, 67, ${(0.18 + 0.12 * pulse).toFixed(2)})`;
+          stroke = '#C25943';
+          lw = 2.4;
+        } else if (isOverloaded) {
+          fill = `rgba(201, 125, 61, ${(0.16 + 0.12 * pulse).toFixed(2)})`;
+          stroke = '#C25943';
+          lw = 1.8;
+        } else if (nd.leaf && step >= 2) {
+          fill = 'rgba(110, 143, 100, 0.10)';
+          stroke = 'rgba(105, 135, 96, 0.65)';
+        }
+
+        engine.poly([[x0,y0,0.012],[x1,y0,0.012],[x1,y1,0.012],[x0,y1,0.012]], {
+          fill, stroke, lw, bias: 0.25
+        });
+
+        // Quadrant label on ground for Level 1
+        if (nd.depth === 1 && state.viewMode !== 'tall') {
+          engine.text([(x0+x1)/2, (y0+y1)/2, 0.03], nd.label, {
+            color: isOverloaded ? '#A83F2A' : '#856A50',
+            font: 'bold 11px ui-monospace, monospace'
+          });
+        }
+      }
+
+      // 5.3 Animated Divider Walls on Ground (dropping down in Step 1/2)
+      for (const nd of T.nodes) {
+        if (nd.leaf || nd.depth >= visibleDepth) continue;
+        const [x0, y0] = mapToWorld(nd.x0, nd.y0);
+        const [x1, y1] = mapToWorld(nd.x1, nd.y1);
+        const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        const wallH = (step === 1 && nd.depth === 0) ? 0.12 * Math.min(1, prog * 2.5) : 0.05;
+        const col = nd.depth === 0 ? '#C97D3D' : '#C25943';
+        engine.line([mx, y0, 0.015], [mx, y1, 0.015], { stroke: col, lw: nd.depth === 0 ? 2.2 : 1.5, dash: nd.depth > 0 ? [4, 3] : null });
+        engine.line([x0, my, 0.015], [x1, my, 0.015], { stroke: col, lw: nd.depth === 0 ? 2.2 : 1.5, dash: nd.depth > 0 ? [4, 3] : null });
+        if (wallH > 0.06 && state.viewMode !== 'flat') {
+          engine.poly([[mx,y0,0.015],[mx,y1,0.015],[mx,y1,wallH],[mx,y0,wallH]], { fill: 'rgba(201,125,61,0.14)', stroke: null });
+          engine.poly([[x0,my,0.015],[x1,my,0.015],[x1,my,wallH],[x0,my,wallH]], { fill: 'rgba(201,125,61,0.14)', stroke: null });
+        }
+      }
+
+      // 5.4 Concrete 3D Miniature City Buildings + POI Pins
+      POINTS.forEach((pt, idx) => {
+        const [wx, wy] = mapToWorld(pt.x, pt.y);
+        const isTracked = idx === trackedPointIdx;
+        const h = pt.type === 'cbd' ? 0.14 + (idx % 3) * 0.04 : 0.07;
+        const w = pt.type === 'cbd' ? 0.075 : 0.065;
+
+        // Draw mini 3D building or park pavilion
+        engine.box(wx, wy, 0.015, w, w, h, {
+          top: isTracked ? '#E87A64' : (pt.type === 'cbd' ? '#E9C49A' : '#A9C49E'),
+          front: isTracked ? '#C25943' : (pt.type === 'cbd' ? '#D6A876' : '#85A67A'),
+          side: isTracked ? '#9C3E2B' : (pt.type === 'cbd' ? '#BE8E5B' : '#6B8B61'),
+          stroke: '#3B281B',
+          lw: isTracked ? 1.5 : 0.9
+        });
+
+        // POI Pin head above building
+        engine.dot([wx, wy, h + 0.055], {
+          r: isTracked ? 5.5 : 3.6,
+          fill: isTracked ? '#C25943' : '#4A7282',
+          stroke: '#FFFDF8',
+          lw: 1.4,
+          bias: -0.05
+        });
+
+        // Step 0: Brute-force scan ring sweeping all 12 points one-by-one
+        if (step === 0) {
+          const scanIdx = Math.floor((now * 0.004) % POINTS.length);
+          if (idx === scanIdx) {
+            engine.dot([wx, wy, h + 0.055], {
+              r: 12,
+              fill: 'rgba(194,89,67,0.22)',
+              stroke: '#C25943',
+              lw: 1.8,
+              bias: -0.06
+            });
+            engine.text([wx, wy, h + 0.18], `全表检查 #${idx + 1}/12`, {
+              color: '#A23824', bg: '#FFFDF8', border: '#C25943', font: 'bold 10px "Noto Serif SC"'
+            });
+          }
+        }
+
+        if (isTracked && step >= 3) {
+          engine.text([wx, wy, h + 0.18], `P${pt.id} [${trackedPath}]`, {
+            color: '#FFFDF8', bg: '#C25943', border: '#3B281B', font: 'bold 10px ui-monospace, monospace'
+          });
+        }
+      });
+
+      // 5.5 Floating 3D Quadtree Hierarchy Pyramid directly above the map!
+      if (step >= 1 && state.viewMode !== 'flat') {
+        const trackedTokens = trackedPath === 'ROOT' ? [] : trackedPath.split('-');
+        const onTrackedPath = (nd) => {
+          if (nd.depth === 0) return true;
+          const segs = nd.path.split('-');
+          if (segs.length > trackedTokens.length) return false;
+          return segs.every((s, i) => s === trackedTokens[i]);
+        };
+
+        // Helper for 3D node position
+        const nodePos = (nd) => {
+          const [cx, cy] = mapToWorld((nd.x0 + nd.x1) / 2, (nd.y0 + nd.y1) / 2);
+          const z = getTreeElevation(nd.depth, T.maxDepth);
+          return [cx, cy, z];
+        };
+
+        // Draw edges first
+        for (const nd of T.nodes) {
+          if (nd.depth >= visibleDepth) continue;
+          const p0 = nodePos(nd);
+          for (const ch of nd.children) {
+            if (ch.depth > visibleDepth) continue;
+            const p1 = nodePos(ch);
+            const activeBeam = (step >= 3) && onTrackedPath(ch);
+            engine.line(p0, p1, {
+              stroke: activeBeam ? '#C25943' : 'rgba(92, 68, 48, 0.45)',
+              lw: activeBeam ? 3.0 : 1.3,
+              bias: activeBeam ? -0.15 : 0
+            });
+          }
+          // Vertical drop-line from leaf node down to ground cell
+          if (nd.leaf || nd.depth === visibleDepth) {
+            const activeLeaf = (step >= 3) && ((nd.path || 'ROOT') === trackedPath);
+            engine.line(p0, [p0[0], p0[1], 0.03], {
+              stroke: activeLeaf ? '#C25943' : 'rgba(138, 111, 86, 0.25)',
+              lw: activeLeaf ? 2.2 : 1.0,
+              dash: [3, 3],
+              bias: activeLeaf ? -0.12 : 0.05
+            });
+          }
+        }
+
+        // Draw 3D Tree Nodes
+        for (const nd of T.nodes) {
+          if (nd.depth > visibleDepth) continue;
+          const pos = nodePos(nd);
+          const active = (step >= 3) && onTrackedPath(nd);
+          const isOverloaded = !nd.leaf && nd.depth === visibleDepth;
+
+          let fill = '#FFFDF8';
+          let stroke = '#3B281B';
+          let r = nd.depth === 0 ? 11 : (nd.leaf ? 7.5 : 8.5);
+          if (active) {
+            fill = '#C25943';
+            stroke = '#3B281B';
+            r += 1.5;
+          } else if (isOverloaded) {
+            fill = '#E89B54';
+            stroke = '#A23824';
+          } else if (nd.leaf) {
+            fill = '#89A87E';
+            stroke = '#3B281B';
+          }
+
+          engine.dot(pos, { r, fill, stroke, lw: 1.8, bias: -0.18 });
+          if (nd.depth === 0) {
+            engine.text([pos[0], pos[1], pos[2] + 0.14], 'ROOT (12点)', {
+              color: '#3B281B', bg: '#FFFDF8', border: '#3B281B', font: 'bold 10px ui-monospace, monospace'
+            });
+          } else if (nd.depth === 1 || active) {
+            engine.text([pos[0], pos[1], pos[2] + 0.10], `${nd.label}(${nd.count})`, {
+              color: active ? '#C25943' : '#4E3829',
+              bg: 'rgba(255,253,248,0.88)',
+              border: active ? '#C25943' : '#CDBBA2',
+              font: 'bold 9.5px ui-monospace, monospace'
+            });
+          }
+        }
+
+        // Animated Query Pulse traveling down the tracked path in Step 3
+        if (step === 3) {
+          const chain = [T.root];
+          let cur = T.root;
+          for (const tk of trackedTokens) {
+            const nxt = cur.children.find(c => c.label === tk);
+            if (nxt) { chain.push(nxt); cur = nxt; }
+          }
+          const leafPos = nodePos(chain[chain.length - 1]);
+          const [tx, ty] = mapToWorld(POINTS[trackedPointIdx].x, POINTS[trackedPointIdx].y);
+          const ptsChain = chain.map(nodePos).concat([[tx, ty, 0.22]]);
+          const totalSegs = ptsChain.length - 1;
+          const phase = ((now * 0.00055) % 1) * totalSegs;
+          const sIdx = Math.min(totalSegs - 1, Math.floor(phase));
+          const frac = phase - sIdx;
+          const a = ptsChain[sIdx], b = ptsChain[sIdx + 1];
+          const beamPt = [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac, a[2] + (b[2] - a[2]) * frac];
+          engine.dot(beamPt, { r: 7, fill: '#FFD166', stroke: '#C25943', lw: 2.2, bias: -0.25 });
+        }
+      }
+
+      engine.flush();
+    }
+
+    // ============================================================
+    // 6. UI Sync & Event Handlers
+    // ============================================================
+    function syncUI() {
+      const T = state.tree;
+      const st = STEPS[state.step];
+      const trackedIdx = TRACK_IDS[state.trackIdx];
+      const pt = POINTS[trackedIdx];
+      const trPath = T.paths[trackedIdx] || 'ROOT';
+      const trLeaf = T.leaves.find(l => (l.path || 'ROOT') === trPath);
+
+      document.getElementById('stageBadge').textContent = st.badge;
+      document.getElementById('stageTitle').textContent = st.stageTitle;
+      document.getElementById('stageTelemetry').textContent = `cap=${state.cap} · 叶子 ${T.leafCount} · 最深 ${T.maxDepth}层`;
+
+      document.getElementById('cardTitle').textContent = st.cardTitle;
+      document.getElementById('cardTag').textContent = st.tag;
+      document.getElementById('cardIntro').textContent = st.intro;
+      document.getElementById('cardBullets').innerHTML = st.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('cardTip').textContent = st.tip;
+
+      document.getElementById('valCap').textContent = `${state.cap} 点/叶`;
+      document.getElementById('mLeaves').textContent = `${T.leafCount} 个`;
+      document.getElementById('mDepth').textContent = `${T.maxDepth} 层`;
+      document.getElementById('mCompare').textContent = `${trLeaf.count} / 12`;
+
+      const hops = trPath === 'ROOT' ? 0 : trPath.split('-').length;
+      const prunedPct = Math.round((1 - trLeaf.count / 12) * 100);
+      document.getElementById('fPathLine').textContent = `P${pt.id}(${pt.x.toFixed(3)}, ${pt.y.toFixed(3)}) → ${trPath.replace(/-/g, ' → ')}`;
+      document.getElementById('fHops').textContent = hops;
+      document.getElementById('fPruned').textContent = `${prunedPct}%`;
+      document.getElementById('leafSummaryBadge').textContent = `追踪 P${pt.id} → ${trPath}`;
+
+      // Leaf ledger cards
+      document.getElementById('leafGrid').innerHTML = T.leaves.map(l => {
+        const p = l.path || 'ROOT';
+        const hit = p === trPath;
+        return `<div class="p-2 rounded-lg border ${hit ? 'bg-[#FCEAD9] border-[#C25943] shadow-[1.5px_1.5px_0_rgba(194,89,67,0.25)]' : 'bg-[#FAF6EC] border-[#DFD2BE]'}">
+          <div class="mono font-bold ${hit ? 'text-[#A23824]' : 'text-[#3B281B]'}">${p}</div>
+          <div class="text-[11px] text-[#6B4E3B] mt-0.5">${l.count} 个点 ${hit ? '★ 目标' : ''}</div>
+        </div>`;
+      }).join('');
+
+      // Tabs
+      document.querySelectorAll('.step-tab').forEach((btn, idx) => {
+        const active = idx === state.step;
+        btn.classList.toggle('active', active);
+        const dot = btn.querySelector('span');
+        dot.className = `w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${active ? 'bg-[#C25943] text-[#FFFDF8]' : 'bg-[#E8DAC5] text-[#6B4E3B]'}`;
+      });
+    }
+
+    function setStep(idx) {
+      state.step = Math.max(0, Math.min(STEPS.length - 1, idx));
+      state.stepTime = 0;
+      syncUI();
+    }
+
+    document.querySelectorAll('.step-tab').forEach(btn => {
+      btn.addEventListener('click', () => setStep(Number(btn.dataset.step)));
+    });
+    document.getElementById('btnPrev').addEventListener('click', () => setStep(state.step - 1));
+    document.getElementById('btnNext').addEventListener('click', () => setStep(state.step + 1));
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? '⏸ 暂停演示' : '▶ 继续演示';
+    });
+    document.getElementById('btnAutoPlay').addEventListener('click', (e) => {
+      state.autoContinue = !state.autoContinue;
+      e.currentTarget.textContent = `自动连播：${state.autoContinue ? '开' : '关'}`;
+      e.currentTarget.classList.toggle('active-pill', state.autoContinue);
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      state.playing = true;
+      document.getElementById('btnPlayPause').textContent = '⏸ 暂停演示';
+      setStep(0);
+    });
+
+    document.getElementById('slCap').addEventListener('input', (e) => {
+      state.cap = Number(e.target.value);
+      state.tree = buildQuadtree(state.cap);
+      syncUI();
+    });
+
+    document.querySelectorAll('.track-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.trackIdx = Number(btn.dataset.track);
+        document.querySelectorAll('.track-btn').forEach((b, i) => b.classList.toggle('active-pill', i === state.trackIdx));
+        syncUI();
+      });
+    });
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.viewMode = btn.dataset.view;
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b === btn));
+        if (state.viewMode === 'flat') { state.targetYaw = 0; state.targetPitch = 1.48; }
+        else if (state.viewMode === 'tall') { state.targetYaw = -0.78; state.targetPitch = 0.42; }
+        else { state.targetYaw = -0.62; state.targetPitch = 0.62; }
+      });
+    });
+
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      state.viewMode = 'sync';
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b.dataset.view === 'sync'));
+      state.targetYaw = -0.62;
+      state.targetPitch = 0.62;
+      engine.zoom = 1.04;
+    });
+
+    document.querySelectorAll('.quiz-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ans = Number(btn.dataset.ans);
+        document.querySelectorAll('.quiz-opt').forEach(b => b.classList.toggle('active-pill', b === btn));
+        const fb = document.getElementById('quizFeedback');
+        if (ans === 7) {
+          fb.innerHTML = '<b class="text-[#3E6B38]">✓ 猜对了！</b>cap=3 时分裂出 7 个叶子、最深 2 层。';
+        } else {
+          fb.innerHTML = '<b class="text-[#B83B28]">✗ 再看树图：</b>cap=3 时实际分裂出 <b>7 个</b>叶子（拖动滑块验证）。';
+        }
+      });
+    });
+
+    // Timeline Scrubber click
+    document.getElementById('progressTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+      const idx = Math.floor(ratio * STEPS.length);
+      state.step = idx;
+      state.stepTime = (ratio * STEPS.length - idx) * STEPS[idx].duration;
+      syncUI();
+    });
+
+    // Pointer Orbit + Wheel Zoom
+    let dragging = false, lx = 0, ly = 0;
+    const wrap = document.getElementById('canvasWrap');
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      state.targetYaw += dx * 0.008;
+      state.targetPitch = Math.max(0.18, Math.min(1.50, state.targetPitch + dy * 0.007));
+    });
+    wrap.addEventListener('pointerup', () => dragging = false);
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      engine.zoom = Math.max(0.7, Math.min(1.55, engine.zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    // Main Animation Loop
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (state.playing) {
+        state.stepTime += dt;
+        const dur = STEPS[state.step].duration;
+        if (state.stepTime >= dur) {
+          if (state.autoContinue && state.step < STEPS.length - 1) {
+            setStep(state.step + 1);
+          } else {
+            state.stepTime = dur;
+          }
+        }
+      }
+      const overall = (state.step + Math.min(1, state.stepTime / STEPS[state.step].duration)) / STEPS.length;
+      document.getElementById('progressFill').style.width = `${(overall * 100).toFixed(1)}%`;
+      drawScene(now);
+      requestAnimationFrame(tick);
+    }
+
+    syncUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

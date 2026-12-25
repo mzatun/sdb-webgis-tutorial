@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3.4 空间对象模型（矢量/栅格/混合）· 3D 手账原理动画</title>
+  <script src="../assets/tailwind-3.4.17.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper-bg: #FBF6EC;
+      --paper-card: #FFFDF8;
+      --desk-bg: #EAE0CF;
+      --ink: #3B281B;
+      --ink-soft: #6B4E3B;
+      --amber: #C97D3D;
+      --terracotta: #C25943;
+      --sage: #6E8F64;
+      --slate: #4A7282;
+      --line-soft: #DFD2BE;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image:
+        radial-gradient(rgba(123, 75, 42, 0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #EFE6D5 0%, #E4D7C1 100%);
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "Kaiti SC", "PingFang SC", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-hand {
+      font-family: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif;
+    }
+    .font-script {
+      font-family: "Caveat", "ZCOOL XiaoWei", cursive;
+    }
+
+    .journal-sheet {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(110, 82, 58, 0.17) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 2px solid #D8C7AE;
+      box-shadow:
+        0 14px 36px rgba(59, 40, 27, 0.12),
+        0 2px 6px rgba(59, 40, 27, 0.08),
+        inset 0 0 40px rgba(215, 193, 160, 0.24);
+      position: relative;
+    }
+
+    .sketch-box {
+      background: var(--paper-card);
+      border: 1.8px solid var(--ink);
+      border-radius: 14px 18px 15px 17px / 16px 14px 18px 15px;
+      box-shadow: 3px 3px 0px rgba(59, 40, 27, 0.12);
+    }
+
+    .sketch-box-soft {
+      background: #FDF9F0;
+      border: 1.5px dashed #B99F82;
+      border-radius: 12px 14px 12px 15px;
+    }
+
+    .washi-tape {
+      position: absolute;
+      height: 20px;
+      width: 88px;
+      opacity: 0.82;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(59, 40, 27, 0.1);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 25%, 96% 52%, 100% 78%, 97% 100%, 2% 98%, 0% 72%, 4% 48%, 0% 22%);
+    }
+    .washi-sage {
+      background: repeating-linear-gradient(45deg, rgba(126,154,116,.72), rgba(126,154,116,.72) 6px, rgba(154,180,144,.78) 6px, rgba(154,180,144,.78) 12px);
+    }
+    .washi-amber {
+      background: repeating-linear-gradient(-45deg, rgba(217,155,92,.65), rgba(217,155,92,.65) 7px, rgba(232,182,127,.72) 7px, rgba(232,182,127,.72) 14px);
+    }
+    .washi-terra {
+      background: repeating-linear-gradient(45deg, rgba(198,102,82,.62), rgba(198,102,82,.62) 6px, rgba(214,128,109,.70) 6px, rgba(214,128,109,.70) 12px);
+    }
+    .washi-slate {
+      background: repeating-linear-gradient(-45deg, rgba(74,114,130,.58), rgba(74,114,130,.58) 6px, rgba(105,145,161,.65) 6px, rgba(105,145,161,.65) 12px);
+    }
+
+    .notebook-rings { display: none; }
+    @media (min-width: 1024px) {
+      .notebook-rings {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        position: absolute;
+        left: -13px;
+        top: 28px;
+        bottom: 28px;
+        width: 24px;
+        pointer-events: none;
+        z-index: 20;
+      }
+      .ring-item {
+        width: 24px;
+        height: 11px;
+        border-radius: 999px;
+        border: 2.2px solid #5B4331;
+        background: linear-gradient(90deg, #9A7D63 0%, #D9C4AA 45%, #6A4F3B 100%);
+        box-shadow: 0 2px 3px rgba(59, 40, 27, 0.25);
+      }
+    }
+
+    .step-tab {
+      transition: all 0.2s ease;
+      border: 1.6px solid #CDBBA2;
+      background: #F7EFE0;
+      color: #6B4E3B;
+    }
+    .step-tab:hover {
+      border-color: var(--ink);
+      background: #FFF9EE;
+      transform: translateY(-1px);
+    }
+    .step-tab.active {
+      background: #FFFDF8;
+      border: 2px solid var(--ink);
+      color: var(--ink);
+      box-shadow: 2.5px 2.5px 0 rgba(59, 40, 27, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .sketch-btn {
+      border: 1.8px solid var(--ink);
+      background: #FFFDF8;
+      color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(59, 40, 27, 0.16);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .sketch-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 rgba(59, 40, 27, 0.2);
+      background: #FFF7E8;
+    }
+    .sketch-btn.primary {
+      background: #3B281B;
+      color: #FFFDF8;
+    }
+    .sketch-btn.primary:hover:not(:disabled) { background: #523928; }
+    .sketch-btn.active-pill {
+      background: #E8F3E5;
+      border-color: var(--sage);
+      color: #2D5A27;
+    }
+
+    input[type="range"].journal-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #E8DBC5;
+      border: 1.4px solid #8A6F56;
+      outline: none;
+    }
+    input[type="range"].journal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #537A4B;
+      border: 2px solid #3B281B;
+      cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 rgba(59, 40, 27, 0.25);
+    }
+
+    .canvas-stage {
+      background:
+        radial-gradient(circle at 50% 35%, rgba(255, 253, 248, 0.96) 0%, rgba(247, 239, 224, 0.92) 72%, rgba(238, 227, 208, 0.88) 100%);
+      border: 1.5px solid #D2C0A6;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+
+    .formula-block {
+      font-family: "Times New Roman", "Noto Serif SC", serif;
+      background: #FBF5E8;
+      border: 1.4px solid #D7C5AC;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-6">
+  <main class="max-w-[1380px] mx-auto journal-sheet rounded-[22px] p-4 sm:p-6 lg:pl-10 lg:pr-7">
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#D6C4AA]">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl border-2 border-[#3B281B] bg-[#E8F3E5] flex items-center justify-center shadow-[2px_2px_0_rgba(59,40,27,0.18)] shrink-0">
+          <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" stroke="#3B281B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="18,4 32,11 18,18 4,11" fill="#A9C89F"/>
+            <polyline points="4,18 18,25 32,18" stroke="#4A7282"/>
+            <polyline points="4,25 18,32 32,25" stroke="#C97D3D"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-baseline gap-2">
+            <h1 class="font-hand text-2xl sm:text-3xl tracking-wide text-[#3B281B]">空间对象模型原理手账</h1>
+            <span class="font-script text-xl text-[#4F7845] font-bold">Vector · Raster · Hybrid (大纲 3.4)</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#6B4E3B] mt-0.5">
+            真实山地林区 × 矢量精确多边形 × 栅格连续像元柱 × 3D 分层穿刺叠加对撞
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="全册导航.html" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold no-underline">← 全册导航</a>
+        <button id="btnAutoPlay" class="sketch-btn active-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">
+          自动连播：开
+        </button>
+        <button id="btnReplay" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">
+          ↺ 重播全流程
+        </button>
+      </div>
+    </header>
+
+    <!-- 5 Step Tabs -->
+    <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-4" aria-label="原理步骤导航">
+      <button class="step-tab active rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="0">
+        <span class="w-6 h-6 rounded-full bg-[#537A4B] text-[#FFFDF8] text-xs font-bold flex items-center justify-center shrink-0">1</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">真实山地</div>
+          <div class="text-[11px] opacity-75 truncate">林地+起伏坡度</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="1">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">2</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">矢量抽象</div>
+          <div class="text-[11px] opacity-75 truncate">精确边界·鞋带法</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="2">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">3</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">栅格抽象</div>
+          <div class="text-[11px] opacity-75 truncate">10×10 坡度/NDVI</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5" data-step="3">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">4</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">混合穿刺</div>
+          <div class="text-[11px] opacity-75 truncate">3D 矢栅叠加筛选</div>
+        </div>
+      </button>
+      <button class="step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5 col-span-2 sm:col-span-1" data-step="4">
+        <span class="w-6 h-6 rounded-full bg-[#E8DAC5] text-[#6B4E3B] text-xs font-bold flex items-center justify-center shrink-0">5</span>
+        <div class="min-w-0">
+          <div class="font-hand text-base leading-tight truncate">三任务对撞</div>
+          <div class="text-[11px] opacity-75 truncate">谁答得上来？</div>
+        </div>
+      </button>
+    </nav>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols: 3D Stage + 3 Model Verdict Cards -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="sketch-box p-3.5 sm:p-4 relative">
+          <div class="washi-tape washi-sage -top-2.5 left-1/2 -translate-x-1/2 -rotate-1"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#537A4B] text-[#FFFDF8]">STEP 01</span>
+              <h2 id="stageTitle" class="font-hand text-lg sm:text-xl text-[#3B281B]">同一片真实山地林区：如何存进空间数据库？</h2>
+            </div>
+            <div id="stageTelemetry" class="mono text-xs px-2.5 py-1 rounded-lg bg-[#EDF4F7] border border-[#B5CDD7] text-[#355A68]">
+              面积 23.65 km² · NDVI 0.690
+            </div>
+          </div>
+
+          <!-- 3D Canvas -->
+          <div id="canvasWrap" class="canvas-stage w-full h-[390px] sm:h-[430px]">
+            <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-2.5 left-3 text-[11px] text-[#6B4E3B] bg-[#FFFDF8]/85 px-2.5 py-1 rounded-lg border border-[#D8C7AE] pointer-events-none">
+              🖱️ 拖拽旋转 3D 地形与图层三明治 · 滚轮缩放
+            </div>
+            <button id="btnResetCam" class="absolute bottom-2.5 right-3 text-[11px] px-2.5 py-1 rounded-lg bg-[#FFFDF8]/90 border border-[#8A6F56] text-[#3B281B] hover:bg-[#E8F3E5] cursor-pointer">
+              重置视角
+            </button>
+          </div>
+
+          <!-- Timeline Scrubber -->
+          <div class="mt-3">
+            <div class="flex items-center justify-between text-[11px] text-[#6B4E3B] mb-1 px-0.5">
+              <span>01 真实山地</span>
+              <span>02 矢量抽象</span>
+              <span>03 栅格抽象</span>
+              <span>04 混合穿刺</span>
+              <span>05 三任务对撞</span>
+            </div>
+            <div id="progressTrack" class="h-2.5 w-full rounded-full bg-[#EFE5D3] border border-[#B99F82] overflow-hidden cursor-pointer relative">
+              <div id="progressFill" class="h-full bg-gradient-to-r from-[#537A4B] via-[#4A7282] to-[#C97D3D] transition-[width] duration-75" style="width: 10%"></div>
+            </div>
+          </div>
+
+          <!-- Playback & Layer Explode Mode -->
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="btnPrev" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">‹ 上一步</button>
+              <button id="btnPlayPause" class="sketch-btn primary px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">⏸ 暂停演示</button>
+              <button id="btnNext" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">下一步 ›</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[#6B4E3B]">图层姿态：</span>
+              <button class="sketch-btn active-pill px-2.5 py-1 rounded-lg layer-btn" data-layer="auto">随步骤</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg layer-btn" data-layer="explode">分层透视</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg layer-btn" data-layer="merge">贴合叠加</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Left: Three-Model Live Verdict Cards -->
+        <div class="sketch-box p-4 relative">
+          <div class="washi-tape washi-amber -top-2.5 left-8 rotate-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 class="font-hand text-lg text-[#3B281B]">三种模型实时作答对比</h3>
+            <span id="taskBadge" class="mono text-xs px-2 py-0.5 rounded bg-[#E8F3E5] border border-[#B3CFAF] text-[#2D5A27]">
+              当前检验：任务 C · 陡坡密林选址
+            </span>
+          </div>
+          <div id="verdictGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- Right 5 cols: Principle Card + Interactive Task/Threshold Lab + Formulas -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Principle Card -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-slate -top-2.5 right-8 rotate-2"></div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 id="cardTitle" class="font-hand text-xl text-[#3B281B]">01 从真实山地到数字抽象</h3>
+            <span id="cardTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF]">具象世界</span>
+          </div>
+          <p id="cardIntro" class="text-sm leading-relaxed text-[#4E3829] mb-3"></p>
+          <ul id="cardBullets" class="space-y-1.5 text-xs sm:text-[13px] text-[#5B4231] list-none p-0 m-0"></ul>
+          <div id="cardTip" class="mt-3 p-2.5 sketch-box-soft text-xs text-[#6B4E3B] leading-relaxed"></div>
+        </div>
+
+        <!-- Interactive Task & Slope Threshold Lab -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-terra -top-2.5 left-10 -rotate-2"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-hand text-xl text-[#3B281B]">三任务对撞与阈值实验台</h3>
+            <span class="mono text-[11px] text-[#6B4E3B]">100 km² 实算模型</span>
+          </div>
+
+          <!-- Task Selector -->
+          <div class="mb-3.5">
+            <div class="text-xs font-semibold text-[#3B281B] mb-1.5">切换课堂任务，看单一模型的盲区：</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="sketch-btn px-2 py-1.5 rounded-xl text-left task-btn" data-task="0">
+                <div class="font-bold text-xs">任务 A · 面积</div>
+                <div class="text-[10px] opacity-80">林地精确多大</div>
+              </button>
+              <button class="sketch-btn px-2 py-1.5 rounded-xl text-left task-btn" data-task="1">
+                <div class="font-bold text-xs">任务 B · 植被</div>
+                <div class="text-[10px] opacity-80">全区NDVI均值</div>
+              </button>
+              <button class="sketch-btn active-pill px-2 py-1.5 rounded-xl text-left task-btn" data-task="2">
+                <div class="font-bold text-xs">任务 C · 选址</div>
+                <div class="text-[10px] opacity-80">林内陡坡密林</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Slope Threshold Slider -->
+          <div class="mb-3.5">
+            <div class="flex justify-between items-baseline text-xs sm:text-sm mb-1">
+              <span class="font-semibold text-[#3B281B]">任务 C 坡度筛选门槛 <span class="mono">θ</span></span>
+              <span id="valThr" class="mono font-bold text-[#3D6A36] text-base">&gt; 16°</span>
+            </div>
+            <input id="slThr" type="range" min="8" max="24" step="2" value="16" class="journal-slider" />
+            <div class="flex justify-between text-[11px] text-[#7D634E] mt-1">
+              <span>8° (宽松·命中多)</span>
+              <span>16° (默认)</span>
+              <span>24° (极陡·命中少)</span>
+            </div>
+          </div>
+
+          <!-- Classroom Prediction Mini Quiz -->
+          <div class="p-2.5 rounded-xl bg-[#FAF4E8] border border-dashed border-[#C7B296]">
+            <div class="text-xs font-bold text-[#3B281B] mb-1.5">📝 课堂先猜：找“林地内坡度 &gt; 15° 且植被好”的格子，谁能答？</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button class="sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt" data-ans="vector">只要矢量</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt" data-ans="raster">只要栅格</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt" data-ans="mixed">必须混合</button>
+              <span id="quizFeedback" class="text-xs text-[#6B4E3B] ml-1">点击验证</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Math & Formula Card -->
+        <div class="sketch-box p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="font-hand text-xl text-[#3B281B]">数学内核与实时定量指标</h3>
+            <span class="mono text-[11px] text-[#4A7282]">实时联动 3D 沙盘</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+            <div class="p-2 rounded-xl bg-[#EEF4F7] border border-[#C3D8E0]">
+              <div class="text-[11px] text-[#4A7282]">矢量精确面积</div>
+              <div id="mArea" class="mono text-base font-bold text-[#355A68]">23.65 km²</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[#FAF3E6] border border-[#E0CEB4]">
+              <div class="text-[11px] text-[#8A6030]">栅格 NDVI 均值</div>
+              <div id="mNdvi" class="mono text-base font-bold text-[#9E6B24]">0.690</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[#EFF5EC] border border-[#C7D9C0]">
+              <div class="text-[11px] text-[#4F7045]">混合命中像元</div>
+              <div id="mHits" class="mono text-base font-bold text-[#2D5A27]">9 格</div>
+            </div>
+          </div>
+
+          <div class="formula-block text-xs sm:text-[13px] space-y-1.5 text-[#3B281B]">
+            <div><b>1. 矢量鞋带公式：</b><span class="mono">A = ½|Σ(xᵢyᵢ₊₁ − xᵢ₊₁yᵢ)| = 23.65 km²</span>（栅格数格仅得 <span class="mono">20 km²</span>，锯齿误差 15.4%）。</div>
+            <div><b>2. 栅格连续场均值：</b><span class="mono">NDVĪ = (1/100)·Σ NDVI(i,j) = 0.690</span>（每个像元自带连续属性值）。</div>
+            <div><b>3. 混合空间谓词：</b><span id="fPred" class="mono text-[#2D5A27] font-bold">{(i,j) | 中心∈林地多边形 ∧ 坡度&gt;16° ∧ NDVI&gt;0.6} → 命中 9 格</span></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (function() {
+    // ============================================================
+    // 1. Domain Kernel: Exact Polygon & 10x10 Field from Syllabus 3.4
+    // ============================================================
+    const POLY = [[0.15,0.20],[0.55,0.15],[0.70,0.45],[0.50,0.75],[0.18,0.62]];
+    const N = 10, AREA_KM2 = 100;
+
+    function shoelace(P) {
+      let s = 0;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length];
+        s += a[0] * b[1] - b[0] * a[1];
+      }
+      return Math.abs(s) / 2;
+    }
+    function inPoly(x, y, P) {
+      let c = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        const a = P[i], b = P[j];
+        if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0])) c = !c;
+      }
+      return c;
+    }
+    function getNdvi(i, j) {
+      return +(0.48 + 0.42 * ((j + 0.5) / N) - 0.10 * ((i + 0.5) / N) + 0.05 * ((i + j) % 3)).toFixed(3);
+    }
+    function getSlope(i, j) {
+      return +(4 + 24 * ((i + 0.5) / N) + 2 * ((j * 3 + i) % 4)).toFixed(2);
+    }
+
+    const EXACT_AREA = +(shoelace(POLY) * AREA_KM2).toFixed(2); // 23.65
+    let cellsIn = 0, ndviSum = 0;
+    const CELLS = [];
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const cx = (i + 0.5) / N, cy = (j + 0.5) / N;
+        const inside = inPoly(cx, cy, POLY);
+        const slope = getSlope(i, j);
+        const ndvi = getNdvi(i, j);
+        if (inside) cellsIn++;
+        ndviSum += ndvi;
+        CELLS.push({ i, j, cx, cy, inside, slope, ndvi });
+      }
+    }
+    const NDVI_MEAN = (Math.round((ndviSum / (N * N)) * 1000) / 1000).toFixed(3); // 0.690
+
+    function getMixedHits(thr) {
+      return CELLS.filter(c => c.inside && c.slope > thr && c.ndvi > 0.6).length;
+    }
+
+    // ============================================================
+    // 2. Pedagogical Steps (Concrete Terrain -> Vector -> Raster -> Hybrid -> Showdown)
+    // ============================================================
+    const STEPS = [
+      {
+        badge: 'STEP 01',
+        stageTitle: '同一片真实山地林区：如何存进空间数据库？',
+        cardTitle: '01 从真实山地到数字抽象',
+        tag: '具象世界',
+        intro: '眼前是一片 100 km² 的真实丘陵林地：右侧山势陡峭、左侧平缓，北侧植被茂密（高 NDVI），中间圈出一块不规则的自然林地。计算机无法直接存储“泥土和树木”，必须将其抽象为空间数据模型。',
+        bullets: [
+          '• <b>两类截然不同的地理特征</b>：林地的“权属边界”是清晰离散的线；山坡的“坡度与植被覆盖”是处处连续变化的场。',
+          '• <b>核心悬念</b>：单一的矢量模型或栅格模型，能同时完美表达这两种特征吗？'
+        ],
+        tip: '💡 拖拽画布旋转这片 3D 山地：东侧（右）柱体更高代表坡度更陡，越绿代表植被 NDVI 越茂盛。',
+        duration: 5.5
+      },
+      {
+        badge: 'STEP 02',
+        stageTitle: '矢量模型抽象 · 剥离出 5 顶点精确多边形',
+        cardTitle: '02 矢量层：边界精确，但内部空心',
+        tag: '矢量模型',
+        intro: '矢量模型用精确的 (x, y) 坐标串描绘林地边界，像用钢笔在透明硫酸纸上勾出 5 个顶点。套用鞋带公式即可算出 23.65 km² 的精确面积——这是矢量的绝对主场。',
+        bullets: [
+          '• <b>优势（任务 A 胜出）</b>：边界无锯齿、拓扑清晰、面积与周长计算高度精确。',
+          '• <b>盲区（任务 B 答不上）</b>：矢量把林地当成一整块离散对象，内部是“空心”的，没有每个位置的坡度或 NDVI 数值。'
+        ],
+        tip: '💡 观察悬浮升起的蓝色矢量框：边界极其锐利精准，但下方连续起伏的山坡数据并没有装进这个多边形里。',
+        duration: 5.5
+      },
+      {
+        badge: 'STEP 03',
+        stageTitle: '栅格模型抽象 · 10×10 像元柱阵列记录连续场',
+        cardTitle: '03 栅格层：连续场之王，但边界呈锯齿',
+        tag: '栅格模型',
+        intro: '栅格模型把区域切成 10×10 的规则像元网格（如同遥感影像与 DEM），每个格子像一根 3D 数据柱，忠实记录该处的坡度（柱高）与 NDVI（颜色）。',
+        bullets: [
+          '• <b>优势（任务 B 胜出）</b>：天然适合表达坡度、高程、气温、NDVI 等连续变化场，逐格求均值立刻得出 0.690。',
+          '• <b>盲区（锯齿失真）</b>：用像元中心判断是否在林地内，只能数出 20 格（20 km²），边界被切得像楼梯一样锯齿化！'
+        ],
+        tip: '💡 对比蓝色精确边界与下方绿色方格边缘：你能直观看到“栅格锯齿效应”是如何吃掉 3.65 km² 边界精度的。',
+        duration: 6.0
+      },
+      {
+        badge: 'STEP 04',
+        stageTitle: '混合模型 · 3D 矢栅分层穿刺，精准锁定陡坡密林',
+        cardTitle: '04 混合叠加：取长补短，回答复杂问题',
+        tag: '混合模型',
+        intro: '面对任务 C“找出林地内坡度 > θ 且 NDVI > 0.6 的区域”，矢量缺坡度场，栅格缺精确界线——必须把两层在 3D 空间垂直对齐、发射穿刺光束联合筛选！',
+        bullets: [
+          '• <b>第一刀（矢量裁切）</b>：用上方精确多边形作为掩膜，筛掉林地外部所有像元。',
+          '• <b>第二刀（栅格计算）</b>：在林地内部检查 坡度 > θ 且 NDVI > 0.6，命中的像元点亮为翡翠绿 3D 柱！'
+        ],
+        tip: '💡 拖动右侧“坡度筛选门槛 θ”滑块（8°~24°），实时观看 3D 沙盘中亮起的命中像元柱如何动态增减！',
+        duration: 6.0
+      },
+      {
+        badge: 'STEP 05',
+        stageTitle: '三任务终极对撞 · 没有万能模型，只有合适选型',
+        cardTitle: '05 空间数据库选型心法',
+        tag: '对撞总结',
+        intro: '通过三个递进任务可以看出：矢量与栅格并非谁淘汰谁，而是分工互补。简单任务用单一模型更轻量，涉及“精确界线 + 连续场”的复杂分析才必须动用混合模型。',
+        bullets: [
+          '• <b>任务 A（算面积）→ 矢量胜</b>：精确 23.65 km²；栅格仅 20 km² 近似值。',
+          '• <b>任务 B（算 NDVI）→ 栅格胜</b>：连续场均值 0.690；矢量完全答不上。',
+          '• <b>任务 C（陡坡密林）→ 混合胜</b>：叠加双方优势，精准命中目标像元。'
+        ],
+        tip: '💡 点击右侧“任务 A / 任务 B / 任务 C”切换按钮，同步观察 3D 沙盘高亮变化与底部三张模型的实时作答判定！',
+        duration: 6.0
+      }
+    ];
+
+    const TASK_VERDICTS = [
+      {
+        title: '当前检验：任务 A · 林地精确面积',
+        cards: [
+          { k: '矢量模型', sub: '点/线/面坐标', ans: `${EXACT_AREA} km²`, desc: '多边形边界精确，鞋带公式直接算出精确面积。', tag: '精确 · 胜出', status: 'win' },
+          { k: '栅格模型', sub: '10×10 像元网', ans: `${cellsIn} km²`, desc: '按像元中心数出 20 格，边界被切成锯齿，存在误差。', tag: '近似有锯齿', status: 'mid' },
+          { k: '混合模型', sub: '矢量 + 栅格', ans: `${EXACT_AREA} km²`, desc: '含矢量层可算精确值，但本题用不上栅格，属杀鸡用牛刀。', tag: '可答 · 非最优', status: 'mid' }
+        ]
+      },
+      {
+        title: '当前检验：任务 B · 全区 NDVI 均值',
+        cards: [
+          { k: '矢量模型', sub: '点/线/面坐标', ans: '答不上', desc: '仅记录离散地物边界，没有每个位置的连续植被数值。', tag: '缺连续场', status: 'no' },
+          { k: '栅格模型', sub: '10×10 像元网', ans: `NDVI ${NDVI_MEAN}`, desc: '100 个像元逐一求平均，遥感影像天然就是栅格场。', tag: '连续场 · 胜出', status: 'win' },
+          { k: '混合模型', sub: '矢量 + 栅格', ans: `NDVI ${NDVI_MEAN}`, desc: '含栅格层也能算，但本题用不上矢量边界。', tag: '可答 · 非最优', status: 'mid' }
+        ]
+      },
+      {
+        title: '当前检验：任务 C · 陡坡密林选址',
+        cards: [
+          { k: '矢量模型', sub: '点/线/面坐标', ans: '答不上', desc: '有精确林地边界，但内部没有坡度与 NDVI 连续场。', tag: '缺连续场', status: 'no' },
+          { k: '栅格模型', sub: '10×10 像元网', ans: '答不全', desc: '有坡度与 NDVI，但林地边界锯齿化，范围界定不精确。', tag: '缺精确边界', status: 'no' },
+          { k: '混合模型', sub: '矢量 + 栅格', ans: '命中 {H} 格', desc: '矢量提供精确林地掩膜，栅格筛选坡度与 NDVI，完美协同。', tag: '叠加 · 胜出', status: 'win' }
+        ]
+      }
+    ];
+
+    // ============================================================
+    // 3. Zero-WebGL INK3D Software 3D Engine (Canvas 2D)
+    // ============================================================
+    class Ink3D {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.yaw = -0.64;
+        this.pitch = 0.60;
+        this.zoom = 1.02;
+        this.items = [];
+      }
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.clientWidth || 640;
+        const h = this.canvas.clientHeight || 400;
+        if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+          this.canvas.width = Math.round(w * dpr);
+          this.canvas.height = Math.round(h * dpr);
+        }
+        this.w = w; this.h = h;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      project(x, y, z) {
+        const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+        const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+        const rz = z - 0.35;
+        const py = ry * cp - rz * sp;
+        const pz = ry * sp + rz * cp;
+        const dist = 4.6;
+        const persp = dist / (dist + py);
+        const scale = Math.min(this.w, this.h) * 0.43 * this.zoom * persp;
+        return { sx: this.w * 0.5 + rx * scale, sy: this.h * 0.58 - pz * scale, depth: py, scale };
+      }
+      clear() { this.items.length = 0; this.ctx.clearRect(0, 0, this.w, this.h); }
+      poly(pts, opts = {}) {
+        const proj = pts.map(p => this.project(p[0], p[1], p[2]));
+        const depth = proj.reduce((s, p) => s + p.depth, 0) / proj.length + (opts.bias || 0);
+        this.items.push({ kind: 'poly', proj, depth, opts });
+      }
+      line(a, b, opts = {}) {
+        const pa = this.project(a[0], a[1], a[2]), pb = this.project(b[0], b[1], b[2]);
+        this.items.push({ kind: 'line', pa, pb, depth: (pa.depth + pb.depth) * 0.5 + (opts.bias || 0), opts });
+      }
+      dot(p, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'dot', pp, depth: pp.depth + (opts.bias || 0), opts });
+      }
+      text(p, str, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'text', pp, str, depth: pp.depth + (opts.bias || -0.25), opts });
+      }
+      pillar(x0, y0, x1, y1, z0, z1, colors) {
+        const stroke = colors.stroke || 'rgba(59,40,27,0.35)';
+        const lw = colors.lw || 0.7;
+        this.poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], { fill: colors.top, stroke, lw, bias: colors.bias || 0 });
+        if (z1 - z0 > 0.015) {
+          this.poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], { fill: colors.front, stroke, lw, bias: colors.bias || 0 });
+          this.poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], { fill: colors.side, stroke, lw, bias: colors.bias || 0 });
+          this.poly([[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], { fill: colors.side, stroke, lw, bias: colors.bias || 0 });
+          this.poly([[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]], { fill: colors.front, stroke, lw, bias: colors.bias || 0 });
+        }
+      }
+      flush() {
+        this.items.sort((a, b) => b.depth - a.depth);
+        const ctx = this.ctx;
+        for (const it of this.items) {
+          if (it.kind === 'poly') {
+            const { proj, opts } = it;
+            ctx.beginPath();
+            proj.forEach((p, idx) => idx ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy));
+            ctx.closePath();
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) {
+              ctx.strokeStyle = opts.stroke;
+              ctx.lineWidth = opts.lw || 1.2;
+              if (opts.dash) ctx.setLineDash(opts.dash);
+              ctx.stroke();
+              if (opts.dash) ctx.setLineDash([]);
+            }
+          } else if (it.kind === 'line') {
+            const { pa, pb, opts } = it;
+            ctx.beginPath();
+            ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
+            ctx.strokeStyle = opts.stroke || '#3B281B';
+            ctx.lineWidth = opts.lw || 1.5;
+            ctx.lineCap = 'round';
+            if (opts.dash) ctx.setLineDash(opts.dash);
+            ctx.stroke();
+            if (opts.dash) ctx.setLineDash([]);
+          } else if (it.kind === 'dot') {
+            const { pp, opts } = it;
+            ctx.beginPath();
+            ctx.arc(pp.sx, pp.sy, opts.r || 4.5, 0, Math.PI * 2);
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.6; ctx.stroke(); }
+          } else if (it.kind === 'text') {
+            const { pp, str, opts } = it;
+            ctx.font = opts.font || '600 11px "Noto Serif SC", sans-serif';
+            const align = opts.anchor === 'middle' ? 'center' : (opts.anchor || 'center');
+            ctx.textAlign = align;
+            ctx.textBaseline = 'middle';
+            if (opts.bg) {
+              const m = ctx.measureText(str);
+              const pw = m.width + 10, ph = 18;
+              const bx = align === 'center' ? pp.sx - pw / 2 : (align === 'left' ? pp.sx - 4 : pp.sx - pw + 4);
+              ctx.fillStyle = opts.bg;
+              ctx.beginPath(); ctx.roundRect(bx, pp.sy - ph / 2, pw, ph, 5); ctx.fill();
+              if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1.1; ctx.stroke(); }
+            }
+            ctx.fillStyle = opts.color || '#3B281B';
+            ctx.fillText(str, pp.sx, pp.sy);
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // 4. State & Scene Renderer
+    // ============================================================
+    const state = {
+      step: 0,
+      stepTime: 0,
+      playing: true,
+      autoContinue: true,
+      task: 2, // 0=A(Vector), 1=B(Raster), 2=C(Hybrid)
+      thr: 16,
+      layerMode: 'auto', // auto | explode | merge
+      targetYaw: -0.64,
+      targetPitch: 0.60,
+      vecLift: 0.08
+    };
+
+    const canvas = document.getElementById('sceneCanvas');
+    const engine = new Ink3D(canvas);
+
+    function toW(nx, ny) { return [(nx - 0.5) * 1.85, (ny - 0.5) * 1.85]; }
+
+    function drawScene(now) {
+      engine.resize();
+      engine.clear();
+
+      engine.yaw += (state.targetYaw - engine.yaw) * 0.08;
+      engine.pitch += (state.targetPitch - engine.pitch) * 0.08;
+
+      const step = state.step;
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.005);
+
+      // Compute desired Vector Layer elevation (smooth animated lift)
+      let desiredLift = 0.06;
+      if (state.layerMode === 'explode') desiredLift = 0.72;
+      else if (state.layerMode === 'merge') desiredLift = 0.06;
+      else {
+        if (step === 0) desiredLift = 0.05;
+        else if (step === 1) desiredLift = 0.62;
+        else if (step === 2) desiredLift = 0.10;
+        else if (step === 3) desiredLift = 0.68;
+        else desiredLift = state.task === 2 ? 0.64 : (state.task === 0 ? 0.54 : 0.08);
+      }
+      state.vecLift += (desiredLift - state.vecLift) * 0.09;
+
+      // Base Slab
+      engine.poly([[-1.0,-1.0,-0.06],[1.0,-1.0,-0.06],[1.0,1.0,-0.06],[-1.0,1.0,-0.06]], {
+        fill: '#E5D6BE', stroke: '#8E7358', lw: 1.5, bias: 0.5
+      });
+      engine.poly([[-0.94,-0.94,0],[0.94,-0.94,0],[0.94,0.94,0],[-0.94,0.94,0]], {
+        fill: '#FAF4E7', stroke: '#3B281B', lw: 1.6, bias: 0.45
+      });
+
+      const showRasterStrong = (step === 0 || step === 2 || step === 3 || (step === 4 && state.task !== 0));
+      const highlightHits = (step === 3 || (step === 4 && state.task === 2));
+
+      // 4.1 10x10 3D Raster Field Pillars (Height = Slope, Color = NDVI)
+      for (const c of CELLS) {
+        const [x0, y0] = toW(c.i / N, c.j / N);
+        const [x1, y1] = toW((c.i + 1) / N, (c.j + 1) / N);
+        const isHit = c.inside && c.slope > state.thr && c.ndvi > 0.6;
+
+        // Pillar height represents terrain slope
+        let h = showRasterStrong ? (0.04 + (c.slope / 34) * 0.34) : 0.012;
+        if (highlightHits && isHit) h += 0.06 + 0.02 * pulse;
+
+        let topCol, frontCol, sideCol, strokeCol = 'rgba(59,40,27,0.28)';
+        if (!showRasterStrong) {
+          topCol = c.inside ? 'rgba(74,114,130,0.09)' : 'rgba(200,185,160,0.12)';
+          frontCol = topCol; sideCol = topCol;
+        } else if (highlightHits && isHit) {
+          topCol = '#47944C';
+          frontCol = '#357439';
+          sideCol = '#27592B';
+          strokeCol = '#1D4220';
+        } else if (highlightHits && !c.inside) {
+          // Masked out outside vector polygon
+          topCol = 'rgba(218, 206, 188, 0.45)';
+          frontCol = 'rgba(196, 182, 162, 0.42)';
+          sideCol = 'rgba(178, 164, 144, 0.42)';
+        } else {
+          // Continuous NDVI + Slope coloring
+          if (c.ndvi > 0.72) { topCol = '#8FB684'; frontCol = '#719866'; sideCol = '#5B7E52'; }
+          else if (c.ndvi > 0.60) { topCol = '#B4CA9B'; frontCol = '#93AC7A'; sideCol = '#7A9262'; }
+          else { topCol = '#DFC38E'; frontCol = '#C5A56E'; sideCol = '#AA8B56'; }
+        }
+
+        const gap = 0.006;
+        engine.pillar(x0 + gap, y0 + gap, x1 - gap, y1 - gap, 0.005, h, {
+          top: topCol, front: frontCol, side: sideCol, stroke: strokeCol, lw: (highlightHits && isHit) ? 1.2 : 0.6
+        });
+
+        // Concrete trees in Step 0 inside forest!
+        if (step === 0 && c.inside && (c.i + c.j) % 2 === 0) {
+          const [tx, ty] = toW(c.cx, c.cy);
+          engine.line([tx, ty, h], [tx, ty, h + 0.08], { stroke: '#6B4E3B', lw: 1.8 });
+          engine.dot([tx, ty, h + 0.11], { r: 5.5, fill: '#4E7D48', stroke: '#2D4E29', lw: 1.1 });
+        }
+      }
+
+      // 4.2 Vertical Projection / Piercing Beams (Step 3 Hybrid or Exploded View)
+      const polyW = POLY.map(p => toW(p[0], p[1]));
+      if (state.vecLift > 0.25) {
+        polyW.forEach(([vx, vy]) => {
+          engine.line([vx, vy, state.vecLift], [vx, vy, 0.04], {
+            stroke: 'rgba(74, 114, 130, 0.45)', lw: 1.3, dash: [4, 3], bias: -0.05
+          });
+        });
+
+        // Piercing laser beams into HIT cells in Step 3 / Task C
+        if (highlightHits) {
+          CELLS.filter(c => c.inside && c.slope > state.thr && c.ndvi > 0.6).forEach(c => {
+            const [cx, cy] = toW(c.cx, c.cy);
+            const h = 0.04 + (c.slope / 34) * 0.34 + 0.06;
+            engine.line([cx, cy, state.vecLift], [cx, cy, h], {
+              stroke: `rgba(71, 148, 76, ${(0.55 + 0.35 * pulse).toFixed(2)})`, lw: 1.8, bias: -0.1
+            });
+          });
+        }
+      }
+
+      // 4.3 Vector Layer: Floating Translucent Sheet + Crisp 5-Vertex Polygon
+      const showVectorStrong = (step !== 2 && !(step === 4 && state.task === 1));
+      const vz = state.vecLift;
+
+      if (state.vecLift > 0.22) {
+        // Translucent glass-like vector sheet frame
+        engine.poly([[-0.94,-0.94,vz],[0.94,-0.94,vz],[0.94,0.94,vz],[-0.94,0.94,vz]], {
+          fill: 'rgba(255, 253, 248, 0.34)', stroke: 'rgba(74, 114, 130, 0.55)', lw: 1.2, dash: [5, 4], bias: -0.08
+        });
+        engine.text([-0.68, 0.84, vz + 0.03], '矢量层（精确多边形边界）', {
+          color: '#355A68', bg: 'rgba(255,253,248,0.9)', border: '#4A7282', font: 'bold 10px "Noto Serif SC"'
+        });
+      }
+
+      // Vector Polygon Fill & Edges
+      const poly3D = polyW.map(([vx, vy]) => [vx, vy, vz + 0.01]);
+      engine.poly(poly3D, {
+        fill: showVectorStrong ? 'rgba(74, 114, 130, 0.16)' : 'rgba(74, 114, 130, 0.04)',
+        stroke: showVectorStrong ? '#2B5B73' : 'rgba(74, 114, 130, 0.35)',
+        lw: showVectorStrong ? 2.6 : 1.3,
+        bias: -0.14
+      });
+
+      // Vector Vertex Dots & Coordinate Labels in Step 1 (Vector focus)
+      if (showVectorStrong) {
+        POLY.forEach((p, idx) => {
+          const [vx, vy] = polyW[idx];
+          engine.dot([vx, vy, vz + 0.015], {
+            r: step === 1 ? 5.2 : 3.8,
+            fill: '#FFFDF8',
+            stroke: '#2B5B73',
+            lw: 2,
+            bias: -0.18
+          });
+          if (step === 1) {
+            engine.text([vx, vy, vz + 0.11], `V${idx+1}(${(p[0]*10).toFixed(1)},${(p[1]*10).toFixed(1)})`, {
+              color: '#2B5B73', bg: 'rgba(255,253,248,0.92)', border: '#9BB9C7', font: 'bold 9.5px ui-monospace, monospace'
+            });
+          }
+        });
+      }
+
+      // Ground Raster Layer Tag
+      engine.text([0.58, 0.86, 0.42], '栅格层：10×10 坡度(高) + NDVI(色)', {
+        color: '#6B4E3B', bg: 'rgba(255,253,248,0.88)', border: '#D2C0A6', font: 'bold 10px "Noto Serif SC"'
+      });
+
+      // Step 1 Center Area Badge
+      if (step === 1 || (step === 4 && state.task === 0)) {
+        engine.text([-0.15, -0.12, vz + 0.06], `鞋带法精确面积 = ${EXACT_AREA} km²`, {
+          color: '#FFFDF8', bg: '#2B5B73', border: '#3B281B', font: 'bold 11px ui-monospace, monospace'
+        });
+      }
+
+      engine.flush();
+    }
+
+    // ============================================================
+    // 5. UI Sync & Event Handlers
+    // ============================================================
+    function syncUI() {
+      const st = STEPS[state.step];
+      const hits = getMixedHits(state.thr);
+
+      document.getElementById('stageBadge').textContent = st.badge;
+      document.getElementById('stageTitle').textContent = st.stageTitle;
+      document.getElementById('stageTelemetry').textContent = `面积 ${EXACT_AREA} km² · NDVI ${NDVI_MEAN} · 命中 ${hits}格`;
+
+      document.getElementById('cardTitle').textContent = st.cardTitle;
+      document.getElementById('cardTag').textContent = st.tag;
+      document.getElementById('cardIntro').textContent = st.intro;
+      document.getElementById('cardBullets').innerHTML = st.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('cardTip').textContent = st.tip;
+
+      document.getElementById('valThr').textContent = `> ${state.thr}°`;
+      document.getElementById('mArea').textContent = `${EXACT_AREA} km²`;
+      document.getElementById('mNdvi').textContent = `${NDVI_MEAN}`;
+      document.getElementById('mHits').textContent = `${hits} 格`;
+      document.getElementById('fPred').textContent = `{(i,j) | 中心∈林地多边形 ∧ 坡度>${state.thr}° ∧ NDVI>0.6} → 命中 ${hits} 格`;
+
+      // Render 3-Model Verdict Cards
+      const tv = TASK_VERDICTS[state.task];
+      document.getElementById('taskBadge').textContent = tv.title;
+      document.getElementById('verdictGrid').innerHTML = tv.cards.map(c => {
+        const ans = c.ans.replace('{H}', hits);
+        const cls = c.status === 'win'
+          ? 'bg-[#EEF6EC] border-[#537A4B] shadow-[2px_2px_0_rgba(83,122,75,0.2)]'
+          : (c.status === 'no' ? 'bg-[#FDF2EF] border-[#D99B8C]' : 'bg-[#FAF6EC] border-[#DFD2BE]');
+        const badgeCls = c.status === 'win'
+          ? 'bg-[#537A4B] text-[#FFFDF8]'
+          : (c.status === 'no' ? 'bg-[#FCE3DC] text-[#A23824]' : 'bg-[#EFE5D3] text-[#6B4E3B]');
+        return `<div class="p-3 rounded-xl border ${cls} flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-sm text-[#3B281B]">${c.k}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${badgeCls}">${c.tag}</span>
+            </div>
+            <div class="text-[10px] text-[#7D634E] mb-1.5">${c.sub}</div>
+            <div class="mono text-base font-bold ${c.status === 'win' ? 'text-[#2D5A27]' : (c.status === 'no' ? 'text-[#B83B28]' : 'text-[#4A7282]')}">${ans}</div>
+            <p class="text-[11px] text-[#5B4231] mt-1 leading-relaxed">${c.desc}</p>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Step Tabs
+      document.querySelectorAll('.step-tab').forEach((btn, idx) => {
+        const active = idx === state.step;
+        btn.classList.toggle('active', active);
+        const dot = btn.querySelector('span');
+        dot.className = `w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${active ? 'bg-[#537A4B] text-[#FFFDF8]' : 'bg-[#E8DAC5] text-[#6B4E3B]'}`;
+      });
+
+      document.querySelectorAll('.task-btn').forEach((b, i) => b.classList.toggle('active-pill', i === state.task));
+    }
+
+    function setStep(idx) {
+      state.step = Math.max(0, Math.min(STEPS.length - 1, idx));
+      state.stepTime = 0;
+      if (state.step === 1) state.task = 0;
+      else if (state.step === 2) state.task = 1;
+      else if (state.step >= 3) state.task = 2;
+      syncUI();
+    }
+
+    document.querySelectorAll('.step-tab').forEach(btn => btn.addEventListener('click', () => setStep(Number(btn.dataset.step))));
+    document.getElementById('btnPrev').addEventListener('click', () => setStep(state.step - 1));
+    document.getElementById('btnNext').addEventListener('click', () => setStep(state.step + 1));
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? '⏸ 暂停演示' : '▶ 继续演示';
+    });
+    document.getElementById('btnAutoPlay').addEventListener('click', (e) => {
+      state.autoContinue = !state.autoContinue;
+      e.currentTarget.textContent = `自动连播：${state.autoContinue ? '开' : '关'}`;
+      e.currentTarget.classList.toggle('active-pill', state.autoContinue);
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      state.playing = true;
+      document.getElementById('btnPlayPause').textContent = '⏸ 暂停演示';
+      setStep(0);
+    });
+
+    document.querySelectorAll('.task-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.task = Number(btn.dataset.task);
+        if (state.step < 4) state.step = 4;
+        syncUI();
+      });
+    });
+
+    document.getElementById('slThr').addEventListener('input', (e) => {
+      state.thr = Number(e.target.value);
+      state.task = 2;
+      if (state.step < 3) state.step = 3;
+      syncUI();
+    });
+
+    document.querySelectorAll('.layer-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.layerMode = btn.dataset.layer;
+        document.querySelectorAll('.layer-btn').forEach(b => b.classList.toggle('active-pill', b === btn));
+      });
+    });
+
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      state.layerMode = 'auto';
+      document.querySelectorAll('.layer-btn').forEach(b => b.classList.toggle('active-pill', b.dataset.layer === 'auto'));
+      state.targetYaw = -0.64; state.targetPitch = 0.60; engine.zoom = 1.02;
+    });
+
+    document.querySelectorAll('.quiz-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ans = btn.dataset.ans;
+        document.querySelectorAll('.quiz-opt').forEach(b => b.classList.toggle('active-pill', b === btn));
+        const fb = document.getElementById('quizFeedback');
+        if (ans === 'mixed') {
+          fb.innerHTML = '<b class="text-[#2D5A27]">✓ 猜对了！</b>既要精确边界又要连续坡度/NDVI，必须混合叠加。';
+        } else {
+          fb.innerHTML = '<b class="text-[#B83B28]">✗ 单一模型有盲区：</b>矢量无坡度，栅格边界呈锯齿，<b>必须混合</b>！';
+        }
+      });
+    });
+
+    document.getElementById('progressTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+      const idx = Math.floor(ratio * STEPS.length);
+      state.step = idx;
+      state.stepTime = (ratio * STEPS.length - idx) * STEPS[idx].duration;
+      syncUI();
+    });
+
+    // Pointer Orbit + Wheel Zoom
+    let dragging = false, lx = 0, ly = 0;
+    const wrap = document.getElementById('canvasWrap');
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      state.targetYaw += dx * 0.008;
+      state.targetPitch = Math.max(0.18, Math.min(1.48, state.targetPitch + dy * 0.007));
+    });
+    wrap.addEventListener('pointerup', () => dragging = false);
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      engine.zoom = Math.max(0.7, Math.min(1.55, engine.zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (state.playing) {
+        state.stepTime += dt;
+        const dur = STEPS[state.step].duration;
+        if (state.stepTime >= dur) {
+          if (state.autoContinue && state.step < STEPS.length - 1) {
+            setStep(state.step + 1);
+          } else {
+            state.stepTime = dur;
+          }
+        }
+      }
+      const overall = (state.step + Math.min(1, state.stepTime / STEPS[state.step].duration)) / STEPS.length;
+      document.getElementById('progressFill').style.width = `${(overall * 100).toFixed(1)}%`;
+      drawScene(now);
+      requestAnimationFrame(tick);
+    }
+
+    syncUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

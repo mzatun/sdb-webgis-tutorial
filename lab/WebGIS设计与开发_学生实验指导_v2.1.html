@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebGIS 设计与开发 · 学生实验操作指导 v2.1（基于客家迁徙长卷 v2.1 虚弧线与模块化架构）</title>
+<meta name="author" content="钟广锐 · 嘉应学院 测绘与地理信息（双师型）">
+<meta name="description" content="面向学生的 WebGIS 设计与开发开放实验操作指导：每章按原理-逻辑-过程三步展开，命令级分步、预期结果、常见坑，图文并茂（内联 SVG）。">
+<style>
+:root{
+  --ink:#1e2733; --ink-soft:#46536a; --muted:#8593a8;
+  --paper:#f1f5fa; --card:#fff; --line:#dde6f1; --line2:#c7d5e8;
+  --brand:#1a5fb4; --brand-d:#123f6e;
+  --p1:#7a4ea8; --p2:#0f6d6b; --p3:#1a5fb4;      /* 原理/逻辑/过程 三色 */
+  --code-bg:#0d1620; --code-fg:#e6edf3; --k:#ff7b72; --s:#a5d6ff; --n:#f0c674; --c:#7f97ab; --fn:#d2a8ff; --t:#79c0ff;
+  --shadow:0 1px 2px rgba(20,40,70,.06),0 12px 30px -14px rgba(20,40,70,.24);
+  --sans:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",Roboto,Arial,sans-serif;
+  --serif:"Songti SC","SimSun","Source Han Serif SC",Georgia,serif;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.8;font-size:16px}
+a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1280px;margin:0 auto;align-items:start}
+nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 14px 60px;border-right:1px solid var(--line);background:#e7eef8}
+nav.toc::-webkit-scrollbar{width:8px}nav.toc::-webkit-scrollbar-thumb{background:#c2d2e8;border-radius:8px}
+.brand{display:flex;gap:10px;align-items:center;margin:2px 6px 16px}
+.brand .logo{width:40px;height:40px;flex:0 0 auto}
+.brand b{font-size:14.5px;line-height:1.25}
+.brand small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.grp{font-size:10.5px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;font-weight:800;margin:15px 8px 5px}
+.toc a.item{display:block;padding:6px 10px;border-radius:9px;color:var(--ink-soft);font-size:13.3px;margin:1px 0}
+.toc a.item:hover{background:#dbe6f4;text-decoration:none}
+.toc a.item.active{background:#fff;color:var(--brand-d);font-weight:700;box-shadow:inset 3px 0 0 var(--brand),0 2px 8px -4px rgba(0,0,0,.2)}
+.toc a.item .n{font-family:var(--mono);color:var(--muted);font-weight:700;margin-right:6px}
+main{padding:0 clamp(16px,4vw,58px) 120px;min-width:0}
+.cover{margin:24px 0 6px;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);background:radial-gradient(1000px 400px at 85% -10%,rgba(122,78,168,.4),transparent 60%),radial-gradient(900px 420px at -8% 130%,rgba(15,109,107,.4),transparent 55%),linear-gradient(160deg,#0a2942,#123f6e 55%,#1a5fb4)}
+.cover-in{padding:42px clamp(20px,5vw,54px) 38px;color:#e7f0fb}
+.cover .kick{font-size:12.5px;letter-spacing:4px;text-transform:uppercase;opacity:.85;margin:0 0 12px}
+.cover h1{font-family:var(--serif);font-size:clamp(27px,4.2vw,42px);margin:0 0 6px;color:#fff}
+.cover h2{font-size:clamp(14px,2vw,18px);font-weight:500;margin:0 0 18px;color:#bcd8f4}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px;font-size:12px}
+.meta{font-size:12.5px;color:#c6dbf2;border-top:1px solid rgba(255,255,255,.18);padding-top:14px;line-height:1.9}
+.meta b{color:#fff}
+section.ch{margin:38px 0 4px;scroll-margin-top:14px}
+.chhead{border-bottom:2px solid var(--line2);padding-bottom:10px;margin-bottom:4px}
+.chhead .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chhead .idx{font-family:var(--mono);font-weight:800;color:#fff;background:var(--brand);border-radius:9px;padding:4px 11px;font-size:13.5px}
+.chhead h2{font-family:var(--serif);font-size:clamp(20px,2.6vw,27px);margin:0}
+.chhead .obj{color:var(--ink-soft);font-size:14px;margin:8px 0 0}
+.pll>.band{border:1px solid var(--line);border-left-width:5px;border-radius:12px;background:var(--card);padding:16px 18px 8px;margin:14px 0;box-shadow:var(--shadow)}
+.pll>.band.pri{border-left-color:var(--p1)} .pll>.band.log{border-left-color:var(--p2)} .pll>.band.pro{border-left-color:var(--p3)}
+.band .tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:1px;padding:3px 12px;border-radius:999px;color:#fff;margin:-30px 0 12px;position:relative;box-shadow:var(--shadow)}
+.band.pri .tag{background:var(--p1)} .band.log .tag{background:var(--p2)} .band.pro .tag{background:var(--p3)}
+.band .tag em{font-style:normal;font-family:var(--mono);opacity:.85;font-weight:700}
+p.lead{margin:8px 0}
+h4.inl{font-size:15.5px;margin:16px 0 6px}
+ul.clean,ol.clean{margin:8px 0;padding-left:22px}ul.clean li,ol.clean li{margin:5px 0}
+.steps{list-style:none;counter-reset:st;padding:0;margin:10px 0}
+.steps>li{counter-increment:st;position:relative;padding:0 0 4px 46px;margin:0 0 16px}
+.steps>li::before{content:counter(st);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:9px;background:var(--p3);color:#fff;font-weight:800;font-family:var(--mono);display:flex;align-items:center;justify-content:center;font-size:15px}
+.steps>li .st-t{font-weight:700;font-size:15.5px;margin-bottom:3px}
+.expect{background:#e9f4ef;border:1px solid #cbe6d7;border-radius:9px;padding:8px 12px;font-size:13.3px;margin:7px 0}
+.expect b{color:#1e5c42}
+.expect::before{content:"预期结果 ";color:#2e7d5b;font-weight:800}
+.callout{border-radius:11px;padding:12px 15px 12px 42px;margin:14px 0;position:relative;font-size:14.2px;border:1px solid var(--line)}
+.callout::before{position:absolute;left:14px;top:11px;font-weight:800}
+.callout.tip{background:#e9f4ef;border-color:#cbe6d7}.callout.tip::before{content:"✦";color:#2e7d5b}
+.callout.warn{background:#fdf3e0;border-color:#ecdcae}.callout.warn::before{content:"!";color:#b8860b}
+.callout.gotcha{background:#fbeceb;border-color:#f0cdc9}.callout.gotcha::before{content:"✕";color:#b3261e}
+.callout.task{background:#eaf1fb;border-color:#d3e2f5}.callout.task::before{content:"▶";color:#1a5fb4}
+.callout b{color:var(--ink)}
+figure{margin:16px 0;padding:14px 12px 8px;background:linear-gradient(180deg,#fff,#eef3fa);border:1px solid var(--line);border-radius:12px}
+figure svg{display:block;width:100%;height:auto;max-width:800px;margin:0 auto}
+figcaption{font-size:12.6px;color:var(--muted);text-align:center;margin-top:8px}
+figcaption b{color:var(--ink-soft)}
+.code{position:relative;margin:12px 0}
+.code .bar{display:flex;justify-content:space-between;align-items:center;background:#16202c;border-radius:9px 9px 0 0;padding:6px 12px;font-size:12px;color:#a9bccf}
+.code .bar .lang{font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;color:#79c0ff}
+.code pre{margin:0;background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:0 0 9px 9px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.62}
+.code pre::-webkit-scrollbar{height:9px}.code pre::-webkit-scrollbar-thumb{background:#2a3a4d;border-radius:8px}
+.copy{background:#1f2c3b;color:#cfe0ee;border:1px solid #35485e;border-radius:6px;padding:2px 9px;font-size:11px;cursor:pointer;font-family:var(--sans)}
+.copy:hover{background:#2a3a4d}.copy.done{background:#2e7d5b;color:#fff;border-color:#2e7d5b}
+.k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c);font-style:italic}.fn{color:var(--fn)}.t{color:var(--t)}
+code.inline{background:#e6eef8;color:#b3341e;padding:1.5px 6px;border-radius:6px;font-family:var(--mono);font-size:.88em}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.6px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#e8effa;font-weight:700;font-size:12.8px}tr:last-child td{border-bottom:none}
+td code{font-family:var(--mono);font-size:.85em}
+.check{list-style:none;padding:0;margin:10px 0}
+.check li{position:relative;padding:7px 12px 7px 36px;background:#fff;border:1px solid var(--line);border-radius:9px;margin:6px 0;font-size:13.8px}
+.check li::before{content:"☐";position:absolute;left:11px;top:5px;font-size:18px;color:var(--brand)}
+.toplink{position:fixed;right:20px;bottom:20px;background:var(--brand);color:#fff;border:none;border-radius:50%;width:45px;height:45px;font-size:20px;cursor:pointer;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toplink.show{opacity:.92;pointer-events:auto}
+footer.end{margin-top:50px;padding-top:18px;border-top:1px solid var(--line2);color:var(--muted);font-size:12.5px}
+.menu-btn{display:none;position:fixed;top:12px;left:12px;z-index:70;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:9px 13px;font-size:14px;cursor:pointer;box-shadow:var(--shadow)}
+@media(max-width:960px){.app{grid-template-columns:1fr}nav.toc{position:fixed;left:0;top:0;width:82%;max-width:320px;transform:translateX(-104%);transition:.3s;z-index:60}nav.toc.open{transform:none}.menu-btn{display:block}.scrim{display:none;position:fixed;inset:0;background:rgba(10,25,45,.4);z-index:55}.scrim.open{display:block}}
+@media print{nav.toc,.menu-btn,.toplink,.copy,.scrim{display:none!important}.app{display:block;max-width:none}main{padding:0}.band,figure,table,.callout{break-inside:avoid}body{background:#fff;font-size:11.5pt}.cover{border-radius:0}}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn">☰ 目录</button>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+  <nav class="toc" id="toc">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48"><path d="M24 4 6 12v24l18 8 18-8V12z" fill="#123f6e"/><path d="M6 12l18 8 18-8M24 20v24" fill="none" stroke="#9ec5f0" stroke-width="1.6"/><circle cx="24" cy="20" r="3.6" fill="#7ee0d8"/><circle cx="34" cy="16" r="2.2" fill="#e0af68"/><circle cx="15" cy="30" r="2.2" fill="#e0af68"/></svg>
+      <div><b>WebGIS 设计与开发<br>学生实验指导</b><small>原理·逻辑·过程</small></div>
+    </div>
+    <div class="grp">开始之前</div>
+    <a class="item" href="#setup"><span class="n">0</span>前端开发环境</a>
+    <div class="grp">地图基础</div>
+    <a class="item" href="#c1"><span class="n">1</span>第一张地图与自定义 style</a>
+    <a class="item" href="#c2"><span class="n">2</span>Source·Layer·Paint 渲染</a>
+    <a class="item" href="#c3"><span class="n">3</span>交互：点击·悬停·控件</a>
+    <div class="grp">数据与服务</div>
+    <a class="item" href="#c4"><span class="n">4</span>接入空间数据库（Express）</a>
+    <a class="item" href="#c5"><span class="n">5</span>BBOX 动态加载</a>
+    <a class="item" href="#c6"><span class="n">6</span>时间回放与筛选</a>
+    <div class="grp">体验与上线</div>
+    <a class="item" href="#c7"><span class="n">7</span>符号与视觉系统</a>
+    <a class="item" href="#c8"><span class="n">8</span>性能：LOD 与视口裁剪</a>
+    <a class="item" href="#c9"><span class="n">9</span>部署上线</a>
+    <a class="item" href="#c10"><span class="n">★</span>综合实操与答辩</a>
+  </nav>
+  <main id="main">
+    <header class="cover" id="top">
+      <div class="cover-in">
+        <p class="kick">Student Lab Manual · WebGIS Development</p>
+        <h1>WebGIS 设计与开发 · 实验操作指导</h1>
+        <h2>面向学生的分步教程 ｜ 对齐《客家迁徙长卷》v2.1 贝塞尔虚弧线、双轨叙事与单文件打包</h2>
+        <div class="badges">
+          <span class="badge">10 个实验章节</span><span class="badge">代码级分步</span><span class="badge">每步有"预期结果"</span><span class="badge">MapLibre + Express + Docker</span><span class="badge">图文并茂</span>
+        </div>
+        <div class="meta">
+          <div><b>怎么用这本指导：</b>每章先读<b>原理</b>（这块技术是什么、为什么成立），再跟<b>逻辑</b>（数据/请求怎么流动、为什么这么设计），最后照<b>过程</b>一步步敲代码，每步都有"预期结果"帮你自查。</div>
+          <div><b>前置：</b>已按《空间数据库》指导建好 hakka 库（节点/路线/聚居区/批次）。本册把它变成能看、能点、能回放、能上线的故事地图。</div>
+          <div><b>适用课程：</b>《WebGIS 设计与开发》实验 ｜ 编制：钟广锐 · 2026-12（v2.1 虚弧线案例同步版）· OER 可自由复用</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SETUP -->
+    <section class="ch" id="setup">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 0</span><h2>前端开发环境</h2></div>
+        <p class="obj">学习目标：搭好一个能安全调试 MapLibre、随时看控制台的开发环境。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">WebGIS 前端三件套：一个<b>代码编辑器</b>（VS Code）、一个<b>浏览器</b>（含 DevTools 控制台）、一个<b>本地 HTTP 服务器</b>。地图引擎（MapLibre GL JS）作为库文件放进项目。关键认知：现代浏览器的同源策略会拦截 <code>file://</code> 直接 <code>fetch</code> 本地数据，所以调试要用 <code>http://localhost</code> 打开，而不是双击 HTML。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>本地服务器把项目目录变成 <code>http://127.0.0.1:端口</code>，这样 <code>fetch('/data.json')</code> 才通；DevTools 的 Console 看报错、Network 看请求是否 200、Elements 看图层 DOM。MapLibre 用<b>本地 vendor 文件</b>（而非 CDN）——断网也能跑、不受外网波动影响，这是团队案例「双击即用」交付的基础。</p>
+          <figure>
+            <svg viewBox="0 0 760 170" role="img" aria-label="本地开发环">
+              <defs><marker id="arw" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="12" font-weight="700" text-anchor="middle">
+                <rect x="18" y="45" width="150" height="70" rx="12" fill="#eef2f7" stroke="#7b8899"/><text x="93" y="76" fill="#39434f">VS Code</text><text x="93" y="96" font-size="10.5" font-weight="400" fill="#4a5768">写 index.html / app.js</text>
+                <rect x="220" y="45" width="170" height="70" rx="12" fill="#e9f4ef" stroke="#2e7d5b"/><text x="305" y="70" fill="#1e5c42">本地 HTTP 服务器</text><text x="305" y="90" font-size="10.5" font-weight="400" fill="#4a5768">127.0.0.1:8080</text><text x="305" y="105" font-size="10.5" font-weight="400" fill="#4a5768">serve 项目目录</text>
+                <rect x="440" y="45" width="150" height="70" rx="12" fill="#eaf1fb" stroke="#1a5fb4"/><text x="515" y="76" fill="#123f6e">浏览器 + DevTools</text><text x="515" y="96" font-size="10.5" font-weight="400" fill="#4a5768">Console / Network</text>
+                <rect x="640" y="30" width="104" height="100" rx="12" fill="#f4f0fb" stroke="#7a4ea8"/><text x="692" y="66" fill="#5a3385">vendor/</text><text x="692" y="86" font-size="10.5" font-weight="400" fill="#4a5768">maplibre</text><text x="692" y="102" font-size="10.5" font-weight="400" fill="#4a5768">-gl.js/.css</text>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M168,80 H220" marker-end="url(#arw)"/><path d="M390,80 H440" marker-end="url(#arw)"/><path d="M640,80 H590" marker-end="url(#arw)"/></g>
+            </svg>
+            <figcaption><b>图 0-1</b> · 编辑器写码 → 本地服务器供页 → 浏览器加载并调试，引擎走本地 vendor。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">建项目目录</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>mkdir -p webgis-lab/vendor && cd webgis-lab</pre></div>
+              <div class="expect">得到 <code>webgis-lab/vendor</code> 结构。</div>
+            </li>
+            <li><div class="st-t">下载 MapLibre 到本地</div>从官方发布下载 <code>maplibre-gl.js</code> 与 <code>maplibre-gl.css</code> 放进 <code>vendor/</code>。<div class="expect">vendor 目录有两个文件。</div></li>
+            <li><div class="st-t">起本地服务器</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>python -m http.server 8080     # 或 npx serve -l 8080</pre></div>
+              <div class="expect">提示监听 8080；不报错即成功。</div>
+            </li>
+            <li><div class="st-t">打开并看控制台</div>浏览器访问 <code>http://127.0.0.1:8080/</code>，按 F12 打开 DevTools 的 Console。<div class="expect">能进页面、控制台可交互；养成"白屏先按 F12"的习惯。</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout gotcha"><b>白屏 / 地图不显示，三步定位：</b>① Console 有没有红色报错（多半是路径写错、JS 没加载）；② Network 里 <code>maplibre-gl.js</code> 是不是 200（404 说明相对路径不对）；③ 容器 div 有没有给<b>高度</b>（<code>#map{height:100vh}</code>，忘了设高度是地图"空白"的头号原因）。</div>
+      <ul class="check"><li>三个工具就位：编辑器、本地服务器、DevTools。</li><li>地图容器有明确 CSS 高度。</li><li>能说出为什么调试不用 <code>file://</code> 直开。</li></ul>
+    </section>
+
+    <!-- C1 -->
+    <section class="ch" id="c1">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 1</span><h2>第一张地图与自定义 style</h2></div>
+        <p class="obj">学习目标：从零初始化一张 MapLibre 地图，用完全自定义的 style（不依赖任何商用底图）。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">MapLibre 按 <b>style 规范（version 8）</b>渲染：style 声明有哪些 <code>sources</code>（数据源）和 <code>layers</code>（图层，含绘制顺序）。故事地图的起点是<b>自建 style</b>——背景一个纯色、几个自己的源，而不是一上来就套在线底图。投影支持 <b>globe（地球）</b>与 <b>mercator（平面）</b>，可一键切换：概览看微曲地球，放大变"画卷"。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>为什么自建 style？① 掌控力：颜色、图层、投影全由你定；② 可离线：不请求外部底图服务；③ 风格统一：整站一个味道。初始化就三件事——给 <code>container</code>、给 <code>style</code>、给 <code>center/zoom</code>。首屏用 <code>fitBounds</code> 直接定格目标区域，别做长飞入（逐瓦片加载会显得更慢）。</p>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">写 HTML 骨架</div>
+              <div class="code"><div class="bar"><span class="lang">html</span></div><pre>&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;
+&lt;meta charset="utf-8"&gt;&lt;link href="vendor/maplibre-gl.css" rel="stylesheet"&gt;
+&lt;style&gt;html,body,#map{height:100%;margin:0}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div id="map"&gt;&lt;/div&gt;
+&lt;script src="vendor/maplibre-gl.js"&gt;&lt;/script&gt;&lt;script src="app.js"&gt;&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;</pre></div>
+              <div class="expect">页面有一个占满视口的 div（此时还没地图）。</div>
+            </li>
+            <li><div class="st-t">初始化地图</div>在 <code>app.js</code>：<div class="code"><div class="bar"><span class="lang">js</span></div><pre>const map = new maplibregl.Map({
+  container:'map',
+  style:{ version:8, projection:'globe', sources:{},
+    layers:[{ id:'bg', type:'background',
+      paint:{ 'background-color':'#ece2c8' } }] },   // 宣纸底色
+  center:[116.5,24.5], zoom:5.5, minZoom:2.4, maxZoom:14
+});
+map.addControl(new maplibregl.NavigationControl(), 'top-left');</pre></div>
+              <div class="expect">出现一张纯"宣纸色"的地图，左上角有缩放按钮——自定义 style 生效。</div>
+            </li>
+            <li><div class="st-t">加地球氛围（sky）</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.setSky({ 'sky-color':'#bcd0e8', 'horizon-color':'#ece2c8',
+  'fog-color':'#dfe8ee', 'sky-horizon-blend':0.6 });</pre></div>
+              <div class="expect">缩小到 globe 视角能看到淡蓝大气与地平线。</div>
+            </li>
+            <li><div class="st-t">定格到目标区域</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.fitBounds([[113,22],[119,28]], { padding:60 });</pre></div>
+              <div class="expect">视野自动框到粤东（客家核心区）。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout warn"><b>别接商用底图当起点。</b>很多人先塞一个 MapTiler/高德 URL，结果 style 被覆盖、颜色不受控、还依赖外网。正确姿势：先把纯色 bg 跑通，再逐层加自己的矢量源。</div>
+      <ul class="check"><li>地图渲染出自定义 bg 色（非任何现成底图）。</li><li>能切换 / 缩小看到 globe 效果。</li><li>记住 <code>#map</code> 必须有高度。</li></ul>
+    </section>
+
+    <!-- C2 -->
+    <section class="ch" id="c2">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 2</span><h2>Source · Layer · Paint：把数据画出来</h2></div>
+        <p class="obj">学习目标：加载点/线/面三类数据，用样式表达式让外观随缩放、随属性变化。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">渲染 = 数据源（Source）+ 图层（Layer）+ 样式（Paint）。Source 指向 GeoJSON 或矢量瓦片；Layer 声明几何类型（circle / line / fill / symbol）并引用 Source；Paint 用<b>数据驱动表达式</b>（<code>interpolate</code> 随 zoom、<code>match</code> 随属性）算出颜色半径。等地图 <code>load</code> 事件触发后，才能 <code>addSource/addLayer</code>。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>先内联一段 GeoJSON 把渲染跑通（实验 1/空间库导出的结果），再换成接口地址。图层顺序即压盖顺序（后加的在上）：面在下、线在中、点在上。数据驱动的样式让"一类数据一张图"——比如用 <code>match kind</code> 给祖地/中转/终点不同颜色，无需为每类单独建图层。</p>
+          <figure>
+            <svg viewBox="0 0 760 150" role="img" aria-label="渲染链">
+              <defs><marker id="arr" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="12" font-weight="700" text-anchor="middle">
+                <rect x="16" y="42" width="150" height="64" rx="10" fill="#fbeee5" stroke="#b3541e"/><text x="91" y="68" fill="#8f3f12">addSource</text><text x="91" y="88" font-size="10.5" font-weight="400" fill="#4a5768">geojson / vector</text>
+                <rect x="206" y="42" width="150" height="64" rx="10" fill="#e9f4ef" stroke="#2e7d5b"/><text x="281" y="68" fill="#1e5c42">addLayer</text><text x="281" y="88" font-size="10.5" font-weight="400" fill="#4a5768">circle/line/fill/symbol</text>
+                <rect x="396" y="42" width="170" height="64" rx="10" fill="#eaf1fb" stroke="#1a5fb4"/><text x="481" y="62" fill="#123f6e">paint 表达式</text><text x="481" y="82" font-size="10.5" font-weight="400" fill="#4a5768">interpolate(zoom)</text><text x="481" y="98" font-size="10.5" font-weight="400" fill="#4a5768">match(属性)</text>
+                <rect x="596" y="42" width="150" height="64" rx="10" fill="#f4f0fb" stroke="#7a4ea8"/><text x="671" y="68" fill="#5a3385">渲染到 canvas</text><text x="671" y="88" font-size="10.5" font-weight="400" fill="#4a5768">像素</text>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M166,74 H206" marker-end="url(#arr)"/><path d="M356,74 H396" marker-end="url(#arr)"/><path d="M566,74 H596" marker-end="url(#arr)"/></g>
+            </svg>
+            <figcaption><b>图 2-1</b> · 源 → 图层 → 样式表达式 → 像素。压盖顺序：面 &lt; 线 &lt; 点。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">准备 GeoJSON</div>把实验 1（或空间库导出）的 FeatureCollection 存为 <code>data/nodes.js</code>：<code>const NODES = {...};</code>，用 <code>&lt;script src="data/nodes.js"&gt;</code> 引入（<code>file://</code> 下不用 fetch）。<div class="expect">控制台输入 <code>NODES.features.length</code> 有数字。</div></li>
+            <li><div class="st-t">加点图层（circle + 表达式）</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.on('load', () =&gt; {
+  map.addSource('nodes', { type:'geojson', data: NODES });
+  map.addLayer({ id:'nodes-dot', type:'circle', source:'nodes',
+    paint:{
+      'circle-radius':['interpolate',['linear'],['zoom'],4,3,10,9],
+      'circle-color':['match',['get','kind'],'祖地','#9c2f1b','中转','#bd9a55','#6b6357'],
+      'circle-stroke-color':'#fff','circle-stroke-width':1.5
+    }});
+});</pre></div>
+              <div class="expect">节点按 kind 上不同颜色；缩放时点半径随之变大。</div>
+            </li>
+            <li><div class="st-t">加线图层（route）</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.addSource('routes',{type:'geojson',data:ROUTES});
+map.addLayer({ id:'routes-line', type:'line', source:'routes',
+  paint:{ 'line-color':'#8c2f1b','line-width':['interpolate',['linear'],['zoom'],5,1,10,3],
+          'line-opacity':0.8 }});</pre></div>
+              <div class="expect">迁徙路线以红色线绘制，位于点上、面下。</div>
+            </li>
+            <li><div class="st-t">加面图层（region）并压在最底</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.addLayer({ id:'region-fill', type:'fill', source:'regions',
+  paint:{ 'fill-color':'#1a5fb4','fill-opacity':0.12,
+          'fill-outline-color':'#8a6a3f' }}, 'routes-line');  // 插到线图层之下</pre></div>
+              <div class="expect">聚居区淡蓝面出现在最底层，不遮挡点与线。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      
+      <div class="callout tip"><b>v2.1 架构升级实战（参考 <code>src/map-engine.js</code>）：</b>在《客家迁徙长卷》v2.1 中，我们将 <b>42 座迁徙重镇</b>按重要性分级渲染：核心枢纽（<code>imp >= 4</code>，如世界客都·梅州）保留为带皇冠动画的 DOM Marker 旗标，其余节点迁入 <b>MapLibre 原生 WebGL Circle Layer（<code>nodes-circle</code>）</b>；对于 <b>28 条迁徙路线</b>，通过分段二次贝塞尔平滑弧线算法（<code>addCurve()</code>，每段 24 点插值 + 按路线 ID 交替法向偏移）消除生硬折线与并行压盖，并按 5 个批次建立 <code>routes-b1</code>～<code>routes-b5</code> 独立图层，配置差异化五色体系与 <code>line-dasharray</code> 虚线型（第 1 批朱砂红 <code>[6,3]</code>、第 2 批深海蓝 <code>[4,2.5]</code>、第 3 批苍松绿 <code>[2.5,2]</code>、第 4 批琥珀橙 <code>[6,2.2,1.4,2.2]</code>、第 5 批紫檀紫 <code>[1.4,2.0]</code>），线宽按主干 <code>2.8px</code> / 支线 <code>1.9px</code> / 辅助 <code>1.4px</code> 分级，再叠加 <code>routes-flow</code> 动态流光虚线，兼顾视觉辨识度与高帧率渲染。</div>
+
+      <div class="callout gotcha"><b>在 load 之前 addLayer 会抛错。</b>MapLibre 对未加载的 style 加图层会报 "Style is not done loading"。把所有 addSource/addLayer 放进 <code>map.on('load', ...)</code> 回调里。</div>
+      <ul class="check"><li>点/线/面三类图层都正确渲染。</li><li>样式用表达式随缩放/属性变化。</li><li>面在线与点之下（压盖顺序正确）。</li></ul>
+    </section>
+
+    <!-- C3 -->
+    <section class="ch" id="c3">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 3</span><h2>交互：点击、悬停、弹窗、控件</h2></div>
+        <p class="obj">学习目标：让地图"能点能查"——要素点击弹窗、悬停变手型、图层显隐切换、加导航控件。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">MapLibre 的事件系统可在地图或指定图层上绑定 <code>click / mousemove / mouseleave</code>。命中测试用 <code>queryRenderedFeatures</code>：把屏幕坐标转成"此处可见的要素"。弹窗用 <code>Popup</code> 对象挂到经纬度上。控件（缩放、比例尺、地理定位）通过 <code>addControl</code> 加。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>交互是"事件 → 取属性 → 更新 UI"的循环。点图层要素 → 读 <code>e.features[0].properties</code> → 弹卡片；点空白地图背景 → 关卡片。hover 变手型靠 <code>cursor</code> 事件，且要成对处理 enter/leave 才不会"光标一直小手"。图层切换不删源，只用 <code>setLayoutProperty(id,'visibility','none')</code> 或 <code>setFilter</code>——保留数据、只控显隐，切换才快。</p>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">点击要素弹窗</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.on('click','nodes-dot',(e)=&gt;{
+  const p=e.features[0].properties;
+  new maplibregl.Popup({closeButton:true,offset:14})
+    .setLngLat(e.lngLat)
+    .setHTML(`&lt;b&gt;${p.name}&lt;/b&gt;&lt;br&gt;类型：${p.kind}`)
+    .addTo(map);
+});</pre></div>
+              <div class="expect">点节点弹出信息卡片。</div>
+            </li>
+            <li><div class="st-t">悬停变手型</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.on('mouseenter','nodes-dot',()=>map.getCanvas().style.cursor='pointer');
+map.on('mouseleave','nodes-dot',()=>map.getCanvas().style.cursor='');</pre></div>
+              <div class="expect">鼠标移到点上变手、离开恢复。</div>
+            </li>
+            <li><div class="st-t">点空白关弹窗 + 命中测试</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.on('click',(e)=&gt;{
+  const hits=map.queryRenderedFeatures(e.point,{layers:['nodes-dot']});
+  if(!hits.length){ /* 关闭已开弹窗 */ }
+});</pre></div>
+              <div class="expect">空白处点击不报错、可清除选中态。</div>
+            </li>
+            <li><div class="st-t">图层开关按钮</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>document.getElementById('tog-region').onclick=()=&gt;{
+  const v=map.getLayoutProperty('region-fill','visibility')||'visible';
+  map.setLayoutProperty('region-fill','visibility', v==='visible'?'none':'visible');
+};</pre></div>
+              <div class="expect">点一下按钮，聚居区面显示/隐藏切换，数据不重载。</div>
+            </li>
+            <li><div class="st-t">补控件</div><div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+map.addControl(new maplibregl.FullscreenControl(),'top-right');</pre></div>
+              <div class="expect">左下比例尺、右上全屏按钮出现。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout tip"><b>DOM Marker vs 图层：</b>像"校旗""手绘走兽"这类要跑 CSS 动画、复杂 hover 的业务标记，别塞进 symbol 图层，用 <code>new maplibregl.Marker(el).setLngLat(..).addTo(map)</code> 叠加成真实 DOM 元素——团队案例就是这么让地图"活"起来的。</div>
+      <ul class="check"><li>点击要素弹窗、点空白关闭。</li><li>hover 光标变化成对处理好。</li><li>图层显隐用 setLayoutProperty/setFilter，不删源。</li></ul>
+    </section>
+
+    <!-- C4 -->
+    <section class="ch" id="c4">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 4</span><h2>接入空间数据库：用 Express 把查询变成接口</h2></div>
+        <p class="obj">学习目标：写一个最小 Express 服务，把《空间数据库》里的 PostGIS 查询封装成 GeoJSON 接口，让前端从"读内联数据"升级到"读接口"。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">前端内联 GeoJSON 适合小数据；一旦数据量大、要按条件查，就必须让<b>后端 + 空间数据库</b>出场。Express 是 Node 的 Web 框架，负责把"一条 SQL 查询"包装成一个"一个 URL 接口"；<b>GeoJSON FeatureCollection</b> 是前后端约定的数据契约——库里是 geometry，接口吐 GeoJSON，浏览器再画。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>链路：浏览器请求 → Express 接收并校验 → 用参数化 SQL 问 PostGIS → 把行拼成 FeatureCollection → 返回。为什么参数化 SQL：把用户输入用 <code>$1</code> 占位符传给 <code>pg</code>，而不是拼进字符串——后者会导致 SQL 注入。返回要"限流"（LIMIT）+ 缓存（Cache-Control），否则一次大 bbox 能拉爆带宽。</p>
+          <figure>
+            <svg viewBox="0 0 760 120" role="img" aria-label="前后端契约">
+              <defs><marker id="arc" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="12.5" font-weight="700" text-anchor="middle">
+                <rect x="20" y="30" width="150" height="60" rx="10" fill="#eaf1fb" stroke="#1a5fb4"/><text x="95" y="58" fill="#123f6e">前端 fetch</text><text x="95" y="76" font-size="10.5" font-weight="400" fill="#4a5768">/api/nodes?bbox=..</text>
+                <rect x="230" y="30" width="150" height="60" rx="10" fill="#e9f4ef" stroke="#2e7d5b"/><text x="305" y="52" fill="#1e5c42">Express</text><text x="305" y="70" font-size="10.5" font-weight="400" fill="#4a5768">校验·参数化SQL</text>
+                <rect x="440" y="30" width="150" height="60" rx="10" fill="#fbeee5" stroke="#b3541e"/><text x="515" y="52" fill="#8f3f12">PostGIS</text><text x="515" y="70" font-size="10.5" font-weight="400" fill="#4a5768">走 GiST 索引</text>
+                <rect x="650" y="30" width="96" height="60" rx="10" fill="#f4f0fb" stroke="#7a4ea8"/><text x="698" y="58" fill="#5a3385">GeoJSON</text><text x="698" y="76" font-size="10.5" font-weight="400" fill="#4a5768">契约</text>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M170,60 H230" marker-end="url(#arc)"/><path d="M380,60 H440" marker-end="url(#arc)"/><path d="M590,60 H650" marker-end="url(#arc)"/></g>
+            </svg>
+            <figcaption><b>图 4-1</b> · 一条 SQL → 一个接口 → 一份 GeoJSON 契约。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">初始化后端</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>mkdir server && cd server && npm init -y
+npm install express pg   # pg = PostgreSQL 驱动</pre></div>
+              <div class="expect">出现 <code>node_modules</code> 与 <code>package.json</code>。</div>
+            </li>
+            <li><div class="st-t">写最小接口 app.js</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>const express=require('express'); const {Pool}=require('pg');
+const pool=new Pool({connectionString:process.env.DATABASE_URL});
+const app=express();
+app.get('/api/nodes', async (req,res)=&gt;{
+  const sql=`SELECT id,name,kind, ST_AsGeoJSON(geom) geom
+             FROM migration_node WHERE ($1::int IS NULL OR batch_id=$1)`;
+  const {rows}=await pool.query(sql,[req.query.batch||null]);   // 参数化，防注入
+  res.json({type:'FeatureCollection',features:rows.map(r=&gt;({type:'Feature',
+     geometry:JSON.parse(r.geom), properties:{id:r.id,name:r.name,kind:r.kind}}))});
+});
+app.get('/healthz',(_q,r)=&gt;r.json({ok:true}));
+app.listen(8081,()=&gt;console.log('api on 8081'));</pre></div>
+              <div class="expect">终端打印 <code>api on 8081</code>。</div>
+            </li>
+            <li><div class="st-t">命令行验收接口</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>curl "http://127.0.0.1:8081/api/nodes?batch=1" | head -c 300</pre></div>
+              <div class="expect">返回以 <code>{"type":"FeatureCollection"...}</code> 开头的 JSON；<code>/healthz</code> 返回 <code>{"ok":true}</code>。</div>
+            </li>
+            <li><div class="st-t">前端把 data 换成 url</div>把实验 2 的 <code>data: NODES</code> 改为 <code>data:'http://127.0.0.1:8081/api/nodes'</code>。<div class="expect">地图仍画出节点——但数据现在来自数据库！</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout gotcha"><b>浏览器报 CORS 错：</b>前端 <code>:8080</code>、后端 <code>:8081</code> 属跨源。开发期给 Express 加 <code>app.use(cors())</code>（先 <code>npm i cors</code>）；生产用 Nginx 反代让二者同源（见实验 9）。</div>
+      <ul class="check"><li><code>/healthz</code> 与 <code>/api/nodes</code> 都能返回正确 JSON。</li><li>SQL 全参数化，无一字符串拼接。</li><li>前端数据源已指向接口而非内联。</li></ul>
+    </section>
+
+    <!-- C5 -->
+    <section class="ch" id="c5">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 5</span><h2>BBOX 动态加载：只取视野内的数据</h2></div>
+        <p class="obj">学习目标：让地图按当前视口范围向后端请求可见要素，平移/缩放时增量刷新。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">把全库数据一股脑发给浏览器不可扩展。<b>BBOX 加载</b>的做法：GeoJSON source 的 url 里放模板变量 <code>{bbox-epsg-3857}</code>（MapLibre 自动填当前视野框），或在 <code>moveend</code> 时读 <code>map.getBounds()</code> 手动 fetch 后 <code>setData</code>。后端用 <code>ST_MakeEnvelope</code> + <code>&amp;&amp;</code> 走索引只回框内要素。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>触发时机是"视野稳定后"（<code>moveend</code>），不是每帧，否则请求风暴。拿到新数据用 <code>source.setData()</code> 增量替换，而不是删源重建——保留图层、只换数据，才不闪、不掉状态。配合后端 <code>LIMIT</code> 与前端 loading 提示，体验才稳。</p>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">后端支持 bbox</div>给 <code>/api/nodes</code> 加 bbox 参数（<code>minx,miny,maxx,maxy</code>）：
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>const b=(req.query.bbox||'').split(',').map(Number);
+let sql=`SELECT id,name,kind, ST_AsGeoJSON(geom) geom FROM migration_node`;
+const params=[];
+if(b.length===4 &amp;&amp; b.every(Number.isFinite)){
+  params.push(...b);
+  sql+=` WHERE geom &amp;&amp; ST_MakeEnvelope($1,$2,$3,$4,4326)`;
+}
+sql+=` LIMIT 2000`;
+const {rows}=await pool.query(sql,params);</pre></div>
+              <div class="expect"><code>curl ".../api/nodes?bbox=115,24,117,26"</code> 只返回该框内节点。</div>
+            </li>
+            <li><div class="st-t">前端用模板变量（矢量源方式）</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.addSource('nodes',{
+  type:'geojson',
+  data:'http://127.0.0.1:8081/api/nodes?bbox={bbox-epsg-3857}',
+  tolerance:0.1
+});</pre></div>
+              <div class="expect">MapLibre 平移缩放时自动带新 bbox 请求（注意 3857 坐标需后端转换）。</div>
+            </li>
+            <li><div class="st-t">或手动 moveend 拉取</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>async function reload(){
+  const b=map.getBounds();
+  const bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(',');
+  const fc=await (await fetch('/api/nodes?bbox='+bbox)).json();
+  map.getSource('nodes').setData(fc);        // 增量替换，不重建图层
+}
+map.on('moveend', reload); reload();</pre></div>
+              <div class="expect">拖动地图松手后，视野内节点刷新，Network 看到一次请求。</div>
+            </li>
+            <li><div class="st-t">防抖 + loading 提示</div>连续拖动时给 reload 加 150ms 防抖，请求期间显示小 spinner。<div class="expect">快速拖动不会刷出十几个并发请求。</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout warn"><b>坐标系要对齐。</b><code>{bbox-epsg-3857}</code> 给出的是 3857 投影米，而库里 geom 是 4326。要么后端 <code>ST_MakeEnvelope($1,$2,$3,$4,3857)</code> 时先 <code>ST_Transform</code>，要么用手动方案（<code>getBounds()</code> 直接拿 4326 经纬度，如第 3 步）更省心。</div>
+      <ul class="check"><li>只回视野内要素，请求数可控。</li><li>用 setData 增量刷新、平移不闪。</li><li>说得出"为什么在 moveend 而非每次移动请求"。</li></ul>
+    </section>
+
+    <!-- C6 -->
+    <section class="ch" id="c6">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 6</span><h2>时间回放与动态筛选</h2></div>
+        <p class="obj">学习目标：用时间轴 + <code>setFilter</code>，按历史批次逐帧点亮迁徙，讲一个"会动的故事"。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">故事地图的灵魂是<b>时间维</b>。做法很简单：<code>map.setFilter(layerId, expr)</code> 按属性过滤要素显示。把"批次 id"或"年份"作为过滤条件，前端放一个 <code>&lt;input type=range&gt;</code> 时间轴，滑动即改 filter——零重建、瞬时切换。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>迁徙是"越走越远"的累积过程，所以用 <code>&lt;= 当前批次</code> 的<b>累积点亮</b>，而非只显示当前一批。自动播放就是一个 <code>setInterval</code> 定时推进批次并调 <code>applyTime</code>，再配 <code>flyTo</code> 飞到本批代表点讲故事。数据侧要能拿到批次清单（<code>/api/batches</code>）。</p>
+          <figure>
+            <svg viewBox="0 0 760 130" role="img" aria-label="时间回放机制">
+              <g font-size="11.5">
+                <line x1="60" y1="70" x2="700" y2="70" stroke="#c7d5e8" stroke-width="3"/>
+                <g font-weight="700" text-anchor="middle"><circle cx="150" cy="70" r="8" fill="#b3541e"/><circle cx="330" cy="70" r="8" fill="#b8860b"/><circle cx="510" cy="70" r="8" fill="#1a5fb4"/><circle cx="660" cy="70" r="8" fill="#2e7d5b"/>
+                <text x="150" y="100" fill="#8f3f12">唐末</text><text x="330" y="100" fill="#8a6a12">安史之乱</text><text x="510" y="100" fill="#123f6e">宋室南渡</text><text x="660" y="100" fill="#1e5c42">迁海复界</text></g>
+                <rect x="470" y="18" width="120" height="30" rx="8" fill="#0f6d6b"/><text x="530" y="38" text-anchor="middle" fill="#fff" font-weight="700">▶ 自动播放</text>
+                <text x="380" y="120" text-anchor="middle" fill="#46536a">时间轴值 → setFilter(layer, ['&lt;=',['get','batch_id'], 当前批])</text>
+              </g>
+            </svg>
+            <figcaption><b>图 6-1</b> · 时间轴滑到某批次，累积点亮 ≤ 该批的节点与路线。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">确保数据带 batch_id</div>GeoJSON 的 <code>properties</code> 里要有 <code>batch_id</code> 与 <code>year</code>（实验 4 接口里带上）。<div class="expect"><code>features[0].properties.batch_id</code> 有值。</div></li>
+            <li><div class="st-t">放时间轴控件</div>
+              <div class="code"><div class="bar"><span class="lang">html</span></div><pre>&lt;input id="tl" type="range" min="1" max="4" step="1" value="4"&gt;
+&lt;button id="play"&gt;▶&lt;/button&gt;</pre></div>
+              <div class="expect">页面出现可拖滑块 + 播放键。</div>
+            </li>
+            <li><div class="st-t">绑定 filter</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>function applyTime(b){
+  map.setFilter('nodes-dot', ['&lt;=', ['get','batch_id'], +b]);
+  map.setFilter('routes-line',['&lt;=', ['get','batch_id'], +b]);
+}
+tl.addEventListener('input', e=&gt;applyTime(e.target.value));
+applyTime(tl.value);   // 初始化</pre></div>
+              <div class="expect">拖动滑块，节点/路线随之增减。</div>
+            </li>
+            <li><div class="st-t">自动播放 + 定位</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>let t; play.onclick=()=&gt;{ let i=1;
+  clearInterval(t);
+  t=setInterval(()=&gt;{ applyTime(i); map.easeTo({center:[113+i*2,26],duration:1800});
+    if(++i>4){clearInterval(t);i=1;} },2600);
+};</pre></div>
+              <div class="expect">点 ▶ 后，四批迁徙依次点亮并伴随镜头缓移。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      
+      <div class="callout tip"><b>v2 进阶：双轨叙事导览引擎（<code>src/story-engine.js</code> + <code>data/story/chapters.json</code>）：</b>单纯的时间轴滑块只能按批次过滤要素。在 v2 中，我们新增了 <b>📖 7 幕沉浸式故事导览模式</b>：每一幕剧本绑定 <code>camera</code>（支持地球 <code>globe: true</code> 与 3D 倾斜平面 <code>pitch: 28</code> 自动切换与 <code>flyTo</code> 运镜）、<code>batch</code>（联动触发 <code>applyBatch</code>）、<code>sourceIds</code>（一键调阅史料原文）以及正文中可点击的高亮地名锚点（<code>&lt;span class="story-anchor" data-node="12"&gt;</code>），并支持鼠标滚轮与键盘方向键翻页。</div>
+
+      <div class="callout tip"><b>回放要"零重建"。</b>整个时间轴只改 filter 表达式，不 add/remove 图层、不重取数据——所以丝滑。若数据是后端按 <code>?batch=</code> 现查的，则改成 fetch + setData，注意加防抖。</div>
+      <ul class="check"><li>时间轴能按批次累积点亮要素。</li><li>播放按钮能自动推进并运镜。</li><li>切换走 setFilter 而非重建图层。</li></ul>
+    </section>
+
+    <!-- C7 -->
+    <section class="ch" id="c7">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 7</span><h2>符号与视觉系统：让地图有"一个味道"</h2></div>
+        <p class="obj">学习目标：建立一套 design token 与分级配色，用 symbol 图层或 DOM Marker 画出统一、有辨识度的专题地图。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">专业感来自<b>一致性</b>：一套 CSS 变量（颜色/字体/阴影）同时喂给地图样式与 UI 面板。用<b>颜色表达身份分级</b>（如朱砂=祖地、鎏金=中转、素灰=一般）比画更多形状更有效。地图内的符号有两条路：MapLibre <code>symbol</code> 图层（需 sprite 图）适合大量重复符号；<b>DOM Marker + 内联 SVG + CSS 动画</b>适合少量、要动的"有生命"元素。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>先定 token 再画图——所有图层的 <code>circle-color</code>、所有面板的背景都消费同一批变量，换主题只改变量。分级映射用 <code>match/case</code> 表达式绑定属性。要"会呼吸"的元素（飘旗、走兽、帆船）不进 symbol 图层，用 Marker 挂真实 DOM，才能跑 CSS <code>@keyframes</code>；但要控制数量并配合实验 8 的裁剪。</p>
+          <figure>
+            <svg viewBox="0 0 760 130" role="img" aria-label="token 与分级色">
+              <g font-size="11.5" font-weight="700">
+                <text x="20" y="24" fill="#46536a">Design Tokens（一处定义，全站复用）</text>
+                <g><rect x="20" y="34" width="90" height="34" rx="6" fill="#9c2f1b"/><text x="65" y="56" text-anchor="middle" fill="#fff">朱砂 祖地</text></g>
+                <g><rect x="120" y="34" width="90" height="34" rx="6" fill="#bd9a55"/><text x="165" y="56" text-anchor="middle" fill="#fff">鎏金 中转</text></g>
+                <g><rect x="220" y="34" width="90" height="34" rx="6" fill="#6b6357"/><text x="265" y="56" text-anchor="middle" fill="#fff">素灰 一般</text></g>
+                <g><rect x="320" y="34" width="90" height="34" rx="6" fill="#1a5fb4"/><text x="365" y="56" text-anchor="middle" fill="#fff">靛 聚居区</text></g>
+                <g><rect x="420" y="34" width="120" height="34" rx="6" fill="#ece2c8"/><text x="480" y="56" text-anchor="middle" fill="#8f3f12">宣纸 底色</text></g>
+                <g transform="translate(560,34)"><rect width="180" height="34" rx="6" fill="#e9f4ef" stroke="#2e7d5b"/><text x="90" y="22" text-anchor="middle" fill="#1e5c42" font-weight="700">楷体族 · 零字体加载</text></g>
+                <text x="20" y="102" font-size="11.5" font-weight="400" fill="#46536a">颜色分级 = 用最少视觉成本表达"身份/优先级"，可迁移到任意分级叙事。</text>
+              </g>
+            </svg>
+            <figcaption><b>图 7-1</b> · 一套 token 贯穿地图与 UI；用颜色讲分级。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">定义 token</div>
+              <div class="code"><div class="bar"><span class="lang">css</span></div><pre>:root{ --ink:#3f3220; --zhu:#9c2f1b; --gold:#bd9a55; --paper:#ece2c8; --muted:#6b6357; }
+body{ font-family:"Kaiti SC","STKaiti","KaiTi",serif; }</pre></div>
+              <div class="expect">全站字体与配色统一成"国风"基调。</div>
+            </li>
+            <li><div class="st-t">用 JS 复用同一批色</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>const C={zhu:'#9c2f1b',gold:'#bd9a55',muted:'#6b6357'};
+// circle-color 用 match 绑定 kind，颜色取自 C
+'circle-color':['match',['get','kind'],'祖地',C.zhu,'中转',C.gold,C.muted]</pre></div>
+              <div class="expect">地图与图例、面板颜色完全一致。</div>
+            </li>
+            <li><div class="st-t">加一个会动的 DOM Marker</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>const el=document.createElement('div'); el.className='flag';
+el.innerHTML='&lt;span&gt;梅州&lt;/span&gt;';
+new maplibregl.Marker({element:el}).setLngLat([116.12,24.29]).addTo(map);</pre></div>
+              <div class="expect">出现一个自定义旗标（可用 CSS 继续做飘动动画）。</div>
+            </li>
+            <li><div class="st-t">CSS 微动（可选）</div><div class="code"><div class="bar"><span class="lang">css</span></div><pre>.flag span{ animation: bob 3.4s ease-in-out infinite; }
+@keyframes bob{50%{transform:translateY(-2px) rotate(1.2deg)}}</pre></div>
+              <div class="expect">旗标轻微摆动，地图"活"起来。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout warn"><b>楷体在部分 Linux/安卓缺失</b>，务必写好 <code>font-family</code> 兜底链（…serif）；symbol 图层的图标要提前 <code>addImage</code> 注册 sprite，否则不显示。</div>
+      <ul class="check"><li>地图与 UI 共用一套颜色 token。</li><li>分级用颜色表达且图例一致。</li><li>至少一个自定义 DOM Marker 能显示。</li></ul>
+    </section>
+
+    <!-- C8 -->
+    <section class="ch" id="c8">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 8</span><h2>性能工程：LOD 与视口裁剪</h2></div>
+        <p class="obj">学习目标：用分级形态与视口裁剪，让上千标记也能丝滑平移缩放。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">卡顿几乎都源于"同时渲染的东西太多"。三条对策：<b>LOD</b>（按 zoom 切换点/旗/标签三种形态）、<b>视口裁剪</b>（只保留视野 ±200px 内的 DOM 标记）、<b>矢量瓦片</b>（超大静态数据切片）。核心哲学：屏幕上永远只"活"着视野里那几十个。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>用 <code>map.project(lngLat)</code> 把经纬度换算成屏幕像素，判断是否落在视口内；不在就把标记 <code>display:none</code>（用 display 而非 remove，点击/筛选逻辑不受影响）。LOD 靠给 <code>body</code> 切 CSS 类（<code>z-mid/z-city</code>）驱动显隐，比逐个 JS 控制便宜一个数量级。</p>
+          <figure>
+            <svg viewBox="0 0 760 180" role="img" aria-label="视口裁剪与LOD">
+              <g font-size="11.5">
+                <rect x="150" y="20" width="460" height="130" rx="10" fill="none" stroke="#1a5fb4" stroke-dasharray="5 4"/>
+                <text x="380" y="16" text-anchor="middle" fill="#123f6e" font-weight="700">视口 ±200px（保留）</text>
+                <g fill="#2e7d5b"><circle cx="220" cy="60" r="5"/><circle cx="300" cy="100" r="5"/><circle cx="380" cy="70" r="5"/><circle cx="460" cy="110" r="5"/><circle cx="540" cy="60" r="5"/></g>
+                <g fill="#cfd8e6"><circle cx="40" cy="40" r="5"/><circle cx="40" cy="140" r="5"/><circle cx="90" cy="90" r="5"/><circle cx="720" cy="50" r="5"/><circle cx="700" cy="130" r="5"/><circle cx="660" cy="90" r="5"/></g>
+                <text x="60" y="170" fill="#8a94a3">淡色=视野外 display:none（仍占内存但不渲染）</text>
+                <g transform="translate(560,150)"><text x="0" y="0" fill="#123f6e" font-weight="700">LOD：</text><text x="44" y="0" fill="#4a5768">z&lt;5 点 · 5–7 旗 · ≥7 标签</text></g>
+              </g>
+            </svg>
+            <figcaption><b>图 8-1</b> · 视口裁剪把渲染负担固定在"几十个"，与数据总量无关。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">压测基线</div>给地图灌 1500+ 个 DOM Marker，全部常挂，平移看掉帧。<div class="expect">明显卡顿、掉帧。</div></li>
+            <li><div class="st-t">写裁剪函数</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>function cull(){
+  const {width:W,height:H}=map.getCanvas();
+  markers.forEach(m=&gt;{
+    const p=map.project(m.lngLat);
+    const on=p.x&gt;=-200&&p.x&lt;=W+200&&p.y&gt;=-200&&p.y&lt;=H+200;
+    m.el.style.display=on?'':'none';
+  });
+}
+map.on('moveend',cull); map.on('zoomend',cull); cull();</pre></div>
+              <div class="expect">再平移，帧率大幅回升；DevTools 里可见的 marker 数骤减。</div>
+            </li>
+            <li><div class="st-t">加三级 LOD</div>
+              <div class="code"><div class="bar"><span class="lang">js</span></div><pre>map.on('zoom',()=&gt;{ const z=map.getZoom();
+  document.body.classList.toggle('z-mid', z&gt;=5);
+  document.body.classList.toggle('z-label', z&gt;=7.3);
+});</pre></div>
+              <div class="expect">缩放时标记形态在点/旗/标签间切换。</div>
+            </li>
+            <li><div class="st-t">尊重减弱动效偏好</div><div class="code"><div class="bar"><span class="lang">css</span></div><pre>@media (prefers-reduced-motion:reduce){ .flag span{animation:none} }</pre></div>
+              <div class="expect">系统开"减少动态"时，动画自动关闭。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout tip"><b>先测再优化。</b>任何优化都要有 Performance 面板的前后对比数字。团队案例的经验值：3D 地形拖动时每帧约 85ms、关掉后 9ms——所以"拖动期临时关 3D、停手回弹"。</div>
+      <ul class="check"><li>裁剪前后帧率对比（附数据）。</li><li>三级 LOD 随缩放切换。</li><li>有 prefers-reduced-motion 降级。</li></ul>
+    </section>
+
+    <!-- C9 -->
+    <section class="ch" id="c9">
+      <div class="chhead">
+        <div class="row"><span class="idx">实验 9</span><h2>部署上线：从静态托管到 Docker 全栈</h2></div>
+        <p class="obj">学习目标：把作品发到公网；并会用 Docker Compose 起"前端+后端+数据库"三容器全栈。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">部署分两档。<b>纯前端版</b>（数据内联、无后端）只需把静态目录丢到任意静态托管即可。<b>全栈版</b>（连数据库、走接口）用 Docker Compose 把三个容器——Nginx（发前端 + 反代 <code>/api</code>）、Express（接口）、PostGIS（数据）——编排成一条命令起的服务。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>对外只开 Nginx 的 80 端口：根路径给前端静态文件，<code>/api/</code> 反向代理到后端容器。这样前后端"同源"，不再有 CORS 问题，数据库端口也不暴露公网。<code>init.sql</code> 挂到 PostGIS 容器的初始化目录，首次启动自动建库灌数据。交付前一定清掉本机测试占用的端口，否则换机 <code>EADDRINUSE</code> 会误判"部署坏了"。</p>
+          <figure>
+            <svg viewBox="0 0 760 190" role="img" aria-label="全栈部署拓扑">
+              <g font-size="12" font-weight="700" text-anchor="middle">
+                <rect x="16" y="78" width="110" height="46" rx="9" fill="#eef2f7" stroke="#7b8899"/><text x="71" y="100" fill="#39434f">浏览器</text><text x="71" y="116" font-size="10" font-weight="400" fill="#8a94a3">:80</text>
+                <g><rect x="176" y="40" width="568" height="130" rx="14" fill="#fff" stroke="#c7d5e8" stroke-dasharray="6 4"/><text x="460" y="60" font-size="11" fill="#8a94a3">docker compose</text></g>
+                <rect x="200" y="72" width="150" height="80" rx="10" fill="#eaf1fb" stroke="#1a5fb4"/><text x="275" y="98" fill="#123f6e">web · nginx</text><text x="275" y="116" font-size="10.5" font-weight="400" fill="#4a5768">/ 静态 · /api 反代</text>
+                <rect x="392" y="72" width="150" height="80" rx="10" fill="#e9f4ef" stroke="#2e7d5b"/><text x="467" y="98" fill="#1e5c42">api · node</text><text x="467" y="116" font-size="10.5" font-weight="400" fill="#4a5768">Express :8081</text>
+                <rect x="584" y="72" width="150" height="80" rx="10" fill="#fbeee5" stroke="#b3541e"/><text x="659" y="98" fill="#8f3f12">db · postgis</text><text x="659" y="116" font-size="10.5" font-weight="400" fill="#4a5768">init.sql 自动建库</text>
+              </g>
+              <defs><marker id="ard" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M126,101 H200" marker-end="url(#ard)"/><path d="M350,112 H392" marker-end="url(#ard)"/><path d="M542,112 H584" marker-end="url(#ard)"/></g>
+            </svg>
+            <figcaption><b>图 9-1</b> · 三容器编排，对外只暴露 Nginx 80。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">A 档：静态发布</div>把内联数据的单文件版 <code>index.html + vendor/ + assets/</code> 上传到静态托管 / Pages。<div class="expect">浏览器打开公网 URL 能看到地图（数据内联，无需后端）。</div></li>
+            <li><div class="st-t">B 档：写 docker-compose.yml</div>
+              <div class="code"><div class="bar"><span class="lang">yaml</span></div><pre>services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment: { POSTGRES_DB: hakka, POSTGRES_PASSWORD: "__secret__" }
+    volumes: [ pgdata:/var/lib/postgresql/data, ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro ]
+    healthcheck: { test: ["CMD-SHELL","pg_isready -U postgres -d hakka"], interval: 10s }
+  api:
+    build: ./server
+    environment: { DATABASE_URL: postgres://postgres:pw@db:5432/hakka, PORT: 8081 }
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    image: nginx:alpine
+    ports: [ "80:80" ]
+    volumes: [ ./dist:/usr/share/nginx/html:ro, ./nginx.conf:/etc/nginx/conf.d/default.conf:ro ]
+    depends_on: [api]
+volumes: { pgdata: }</pre></div>
+              <div class="expect">文件语法正确（缩进用空格、不要 Tab）。</div>
+            </li>
+            <li><div class="st-t">写 nginx.conf 反代 /api</div>
+              <div class="code"><div class="bar"><span class="lang">nginx</span></div><pre>location / { try_files $uri $uri/ /index.html; }
+location /api/ { proxy_pass http://api:8081; proxy_set_header Host $host; }
+gzip on; gzip_types application/geo+json application/javascript text/css;</pre></div>
+              <div class="expect">前端同源请求 <code>/api/nodes</code>，无需 CORS。</div>
+            </li>
+            <li><div class="st-t">一键起栈 + 验收</div>
+              <div class="code"><div class="bar"><span class="lang">bash</span></div><pre>docker compose up -d --build
+docker compose ps</pre></div>
+              <div class="expect">三容器均 Up / healthy；开 <code>http://localhost/</code> 地图正常、点击/回放/接口全通。</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+      
+      <div class="callout tip"><b>v2.1 工程化交付模式（开发态解耦 + 交付态零依赖单文件）：</b>直接维护数千行的单文件 HTML 极难多人协作。在 <code>hakka-storymap-v2/</code> 工程中，我们把代码拆分为 <code>styles/</code>（tokens/map/layout）、<code>data/</code>（geo/history/story，含 42 节点与 28 路线）、<code>src/</code>（store/map-engine/story-engine/ui-detail/ui-panels/ui-civ/main）与 <code>assets/</code>（<code>bgm.mp3</code> 等），再通过 <code>build_singlefile.py</code> 一键编译出 <b>v2.1 虚弧线完整版（6.54 MB）</b> 与 <b>v2.1 虚弧线轻量版（1.81 MB，<code>--no-audio</code>）</b>——既保留了现代前端模块化工程规范，又满足了课堂 U 盘拷贝、离线双击即用的教学硬需求。</div>
+
+      <div class="callout gotcha"><b>api 连不上 db：</b>连接串里主机名要写<b>服务名 <code>db</code></b>（compose 网络内解析），不能写 <code>localhost</code>——容器里的 localhost 是它自己。还要 <code>depends_on: db: condition: service_healthy</code> 等数据库就绪再起后端。</div>
+      <ul class="check"><li>至少交付 A 档（可公网访问的地图）。</li><li>能跑通 B 档 <code>up -d</code> 三容器 healthy。</li><li>交付前清掉本机测试端口占用。</li></ul>
+    </section>
+
+    <!-- C10 -->
+    <section class="ch" id="c10">
+      <div class="chhead">
+        <div class="row"><span class="idx">★ 实验 10</span><h2>综合实操与答辩（含 AI Agent 协作）</h2></div>
+        <p class="obj">学习目标：把实验 1–9 拧成一个能上线、能答辩的作品，并用"人定结构 + AI 生成/审查"的方式完成。</p>
+      </div>
+      <div class="pll">
+        <div class="band pri">
+          <span class="tag"><em>原理</em> Principle</span>
+          <p class="lead">真实开发里，一线团队的工作方式已从"人写每一行代码"转向<b>"人定义结构、AI Agent 生成与审查代码、人来验收"</b>。你的价值在于：把业务需求翻译成系统结构、判断 AI 产出对不对、验收最终结果。</p>
+        </div>
+        <div class="band log">
+          <span class="tag"><em>逻辑</em> Logic</span>
+          <p>闭环：需求 → 结构（要几个接口、什么表、几张图层）→ Agent 生成 → Agent/人 审查（单位、索引、注入、边界、幻觉）→ 运行 → 人验收。每一步都可能被打回——被回得越多、你越该高兴，因为问题在上线前暴露。交付的不只是代码，还有这份"审查记录"。</p>
+          <figure>
+            <svg viewBox="0 0 760 150" role="img" aria-label="人机协作闭环">
+              <defs><marker id="are" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8997a8"/></marker></defs>
+              <g font-size="11.5" font-weight="700" text-anchor="middle">
+                <g><rect x="14" y="52" width="120" height="46" rx="9" fill="#f4f0fb" stroke="#7a4ea8"/><text x="74" y="80" fill="#5a3385">人·定义结构</text></g>
+                <g><rect x="174" y="52" width="120" height="46" rx="9" fill="#eaf1fb" stroke="#1a5fb4"/><text x="234" y="80" fill="#123f6e">Agent·生成</text></g>
+                <g><rect x="334" y="52" width="120" height="46" rx="9" fill="#e9f4ef" stroke="#2e7d5b"/><text x="394" y="80" fill="#1e5c42">审查</text></g>
+                <g><rect x="494" y="52" width="120" height="46" rx="9" fill="#fbeee5" stroke="#b3541e"/><text x="554" y="80" fill="#8f3f12">运行/排错</text></g>
+                <g><rect x="634" y="30" width="110" height="46" rx="9" fill="#fff3e0" stroke="#b8860b"/><text x="689" y="58" fill="#8a6a12">人·验收</text></g>
+              </g>
+              <g stroke="#8997a8" stroke-width="2" fill="none"><path d="M134,75 H174" marker-end="url(#are)"/><path d="M294,75 H334" marker-end="url(#are)"/><path d="M454,75 H494" marker-end="url(#are)"/><path d="M614,66 C640,58 640,58 650,53" marker-end="url(#are)"/><path d="M394,52 C394,18 234,18 234,52" marker-end="url(#are)" stroke-dasharray="5 4"/></g>
+              <text x="314" y="16" text-anchor="middle" font-size="10.5" fill="#b3261e">审查打回 → 回炉生成</text>
+            </svg>
+            <figcaption><b>图 10-1</b> · 需求→生成→审查→运行→验收；审查不通过就回炉。</figcaption>
+          </figure>
+        </div>
+        <div class="band pro">
+          <span class="tag"><em>过程</em> Process</span>
+          <ol class="steps">
+            <li><div class="st-t">定选题与结构</div>选一个"空间+时间+叙事"主题，画出：几张空间表、几个接口、几张图层、一个交互（回放/筛选）。<div class="expect">一页 A4 的结构草图。</div></li>
+            <li><div class="st-t">用 Agent 生成</div>把实验 1–9 的配方作为约束喂给 AI，让它产出 DDL / Express 接口 / 前端图层代码。<div class="expect">得到可运行的初版。</div></li>
+            <li><div class="st-t">审查打回（至少 3 处）</div>按"单位/索引/注入/边界/幻觉"清单逐条挑错，让 AI 改。<div class="expect">留下一份"发现问题—修正"的记录。</div></li>
+            <li><div class="st-t">跑通并部署</div>本地三容器起栈，A 档或 B 档发布到公网。<div class="expect">答辩现场可打开真实 URL 演示。</div></li>
+            <li><div class="st-t">答辩演示脚本</div>准备 60 秒演示：打开地图 → 点要素弹信息 → 拖时间轴回放 → 缩放展示 LOD → 一句话讲数据从哪张表来。<div class="expect">评委能看懂"库→接口→地图→上线"整条链。</div></li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout task"><b>通关标准：</b>能独立或成组，把一个专题从 PostGIS 库做到公网可访问、可交互、可时间回放的故事地图，并讲清每一层在做什么。做到这一步，你手里就不只是"会做地图"，而是<b>"一个人跑通一条 WebGIS 全链路"</b>——这正是当下最有价值的工程能力。</div>
+      <div class="callout tip"><b>元认知：</b>本册所有代码与图示，本身就是按"人定结构 + Agent 生成/审查 + 实测验收"产出的。学会驾驭 AI，等于把一个人的产能放大成一个小组。</div>
+    </section>
+
+    <footer class="end">
+      <p>本指导书为开放教育资源，代码可直接在 Node 20 + MapLibre GL JS 环境复现。配套《空间数据库》学生指导与教师版《WebGIS 全链路课程实验指导书》同目录可查。</p>
+    </footer>
+  </main>
+</div>
+<button class="toplink" id="topBtn">↑</button>
+<script>
+(function(){
+  var toc=document.getElementById('toc'),btn=document.getElementById('menuBtn'),scrim=document.getElementById('scrim');
+  if(btn)btn.onclick=function(){toc.classList.toggle('open');scrim.classList.toggle('open');};
+  if(scrim)scrim.onclick=function(){toc.classList.remove('open');scrim.classList.remove('open');};
+  toc.addEventListener('click',function(e){if(e.target.closest('a')&&innerWidth<=960){toc.classList.remove('open');scrim.classList.remove('open');}});
+  document.querySelectorAll('.code').forEach(function(b){var pre=b.querySelector('pre'),bar=b.querySelector('.bar');if(!pre||!bar)return;var c=document.createElement('button');c.className='copy';c.textContent='复制';c.onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(pre.innerText).then(function(){c.textContent='已复制';c.classList.add('done');setTimeout(function(){c.textContent='复制';c.classList.remove('done');},1300);});};bar.appendChild(c);});
+  var links=[].slice.call(document.querySelectorAll('.toc a.item')),map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  var obs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.remove('active');});var a=map[e.target.id];if(a)a.classList.add('active');}});},{rootMargin:'-10% 0px -80% 0px'});
+  document.querySelectorAll('section.ch').forEach(function(s){if(map[s.id])obs.observe(s);});
+  var top=document.getElementById('topBtn');addEventListener('scroll',function(){top.classList.toggle('show',scrollY>600);});top.onclick=function(){scrollTo({top:0,behavior:'smooth'});};
+})();
+</script>
+</body>
+</html>

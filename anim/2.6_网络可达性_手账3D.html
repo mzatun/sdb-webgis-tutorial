@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2.6 网络结构：路径 / 连通性 / 可达性 · 3D 手账原理动画</title>
+  <script src="../assets/tailwind-3.4.17.js"></script>
+  <style>
+    :root {
+      --paper-bg: #FBF6EC;
+      --paper-card: #FFFDF8;
+      --desk-bg: #EAE0CF;
+      --ink: #3B281B;
+      --ink-soft: #6B4E3B;
+      --accent: #C25943;
+      --accent-soft: #FCEAD9;
+      --line-soft: #DFD2BE;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image:
+        radial-gradient(rgba(123, 75, 42, 0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #EFE6D5 0%, #E4D7C1 100%);
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "Kaiti SC", "PingFang SC", "Microsoft YaHei", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-hand { font-family: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif; }
+    .font-script { font-family: "Caveat", "Georgia", cursive; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .journal-sheet {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(110, 82, 58, 0.17) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 2px solid #D8C7AE;
+      box-shadow: 0 14px 36px rgba(59, 40, 27, 0.12), 0 2px 6px rgba(59, 40, 27, 0.08), inset 0 0 40px rgba(215, 193, 160, 0.24);
+      position: relative;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+    .sketch-box {
+      background: var(--paper-card);
+      border: 1.8px solid var(--ink);
+      border-radius: 14px 18px 15px 17px / 16px 14px 18px 15px;
+      box-shadow: 3px 3px 0px rgba(59, 40, 27, 0.12);
+    }
+    .sketch-box-soft {
+      background: #FDF9F0;
+      border: 1.5px dashed #B99F82;
+      border-radius: 12px 14px 12px 15px;
+    }
+    .washi-tape {
+      position: absolute; height: 20px; width: 88px; opacity: 0.82; pointer-events: none; z-index: 10;
+      box-shadow: 0 1px 3px rgba(59, 40, 27, 0.1);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 25%, 96% 52%, 100% 78%, 97% 100%, 2% 98%, 0% 72%, 4% 48%, 0% 22%);
+    }
+    .washi-sage { background: repeating-linear-gradient(45deg, rgba(126,154,116,.72), rgba(126,154,116,.72) 6px, rgba(154,180,144,.78) 6px, rgba(154,180,144,.78) 12px); }
+    .washi-amber { background: repeating-linear-gradient(-45deg, rgba(217,155,92,.65), rgba(217,155,92,.65) 7px, rgba(232,182,127,.72) 7px, rgba(232,182,127,.72) 14px); }
+    .washi-terra { background: repeating-linear-gradient(45deg, rgba(198,102,82,.62), rgba(198,102,82,.62) 6px, rgba(214,128,109,.70) 6px, rgba(214,128,109,.70) 12px); }
+    .washi-slate { background: repeating-linear-gradient(-45deg, rgba(74,114,130,.58), rgba(74,114,130,.58) 6px, rgba(105,145,161,.65) 6px, rgba(105,145,161,.65) 12px); }
+
+    .notebook-rings { display: none; }
+    @media (min-width: 1024px) {
+      .notebook-rings {
+        display: flex; flex-direction: column; justify-content: space-evenly;
+        position: absolute; left: -13px; top: 28px; bottom: 28px; width: 24px; pointer-events: none; z-index: 20;
+      }
+      .ring-item {
+        width: 24px; height: 11px; border-radius: 999px; border: 2.2px solid #5B4331;
+        background: linear-gradient(90deg, #9A7D63 0%, #D9C4AA 45%, #6A4F3B 100%);
+        box-shadow: 0 2px 3px rgba(59, 40, 27, 0.25);
+      }
+    }
+    .step-tab {
+      transition: all 0.2s ease; border: 1.6px solid #CDBBA2; background: #F7EFE0; color: #6B4E3B; cursor: pointer;
+    }
+    .step-tab:hover { border-color: var(--ink); background: #FFF9EE; transform: translateY(-1px); }
+    .step-tab.active {
+      background: #FFFDF8; border: 2px solid var(--ink); color: var(--ink);
+      box-shadow: 2.5px 2.5px 0 rgba(59, 40, 27, 0.16); transform: translateY(-1px);
+    }
+    .sketch-btn {
+      border: 1.8px solid var(--ink); background: #FFFDF8; color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(59, 40, 27, 0.16); transition: all 0.15s ease; cursor: pointer; text-decoration: none;
+    }
+    .sketch-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(59, 40, 27, 0.2); background: #FFF7E8; }
+    .sketch-btn.primary { background: #3B281B; color: #FFFDF8; }
+    .sketch-btn.primary:hover:not(:disabled) { background: #523928; }
+    .sketch-btn.active-pill { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+
+    input[type="range"].journal-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      border-radius: 999px; background: #E8DBC5; border: 1.4px solid #8A6F56; outline: none;
+    }
+    input[type="range"].journal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #3B281B; cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 rgba(59, 40, 27, 0.25);
+    }
+    .canvas-stage {
+      background: radial-gradient(circle at 50% 35%, rgba(255, 253, 248, 0.96) 0%, rgba(247, 239, 224, 0.92) 72%, rgba(238, 227, 208, 0.88) 100%);
+      border: 1.5px solid #D2C0A6; border-radius: 12px; position: relative; overflow: hidden;
+      cursor: grab; user-select: none; touch-action: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+    .formula-block {
+      font-family: "Times New Roman", "Noto Serif SC", serif;
+      background: #FBF5E8; border: 1.4px solid #D7C5AC; border-radius: 10px; padding: 10px 12px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .journal-sheet { box-shadow: none !important; border: 1px solid #ccc !important; }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-6">
+  <main class="journal-sheet rounded-[22px] p-4 sm:p-6 lg:pl-10 lg:pr-7">
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#D6C4AA]">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl border-2 border-[#3B281B] flex items-center justify-center shadow-[2px_2px_0_rgba(59,40,27,0.18)] shrink-0" style="background: var(--accent-soft);">
+          <span class="font-hand text-lg font-bold" style="color: var(--accent);">2.6</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-baseline gap-2">
+            <h1 class="font-hand text-2xl sm:text-3xl tracking-wide text-[#3B281B]">网络结构：路径 / 连通性 / 可达性</h1>
+            <span class="font-script text-lg sm:text-xl font-bold" style="color: var(--accent);">Graph Network & Rerouting (大纲 2.2)</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#6B4E3B] mt-0.5">城市立体路网与跨河大桥 × 实时断桥重算最短路径 × 连通性 BFS/Dijkstra 演算</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <a href="全册导航.html" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">← 全册导航</a>
+        <button id="btnAutoPlay" class="sketch-btn active-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">自动连播：开</button>
+        <button id="btnReplay" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">↺ 重播流程</button>
+      </div>
+    </header>
+
+    <!-- 5 Step Tabs -->
+    <nav id="stepNav" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-4" aria-label="原理步骤导航"></nav>
+
+    <!-- Main 2-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="sketch-box p-3.5 sm:p-4 relative">
+          <div class="washi-tape washi-terra -top-2.5 left-1/2 -translate-x-1/2 -rotate-1"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-[#FFFDF8]" style="background: var(--accent);">STEP 01</span>
+              <h2 id="stageTitle" class="font-hand text-lg sm:text-xl text-[#3B281B]"></h2>
+            </div>
+            <div id="stageTelemetry" class="mono text-xs px-2.5 py-1 rounded-lg bg-[#EDF4F7] border border-[#B5CDD7] text-[#355A68]"></div>
+          </div>
+
+          <div id="canvasWrap" class="canvas-stage w-full h-[380px] sm:h-[420px]">
+            <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-2.5 left-3 text-[11px] text-[#6B4E3B] bg-[#FFFDF8]/85 px-2.5 py-1 rounded-lg border border-[#D8C7AE] pointer-events-none">
+              🖱️ 拖拽旋转 3D 沙盘 · 滚轮缩放
+            </div>
+            <button id="btnResetCam" class="absolute bottom-2.5 right-3 text-[11px] px-2.5 py-1 rounded-lg bg-[#FFFDF8]/90 border border-[#8A6F56] text-[#3B281B] hover:bg-[#FCEAD9] cursor-pointer">
+              重置视角
+            </button>
+          </div>
+
+          <div class="mt-3">
+            <div id="timelineLabels" class="flex items-center justify-between text-[11px] text-[#6B4E3B] mb-1 px-0.5"></div>
+            <div id="progressTrack" class="h-2.5 w-full rounded-full bg-[#EFE5D3] border border-[#B99F82] overflow-hidden cursor-pointer relative">
+              <div id="progressFill" class="h-full transition-[width] duration-75" style="width: 10%; background: linear-gradient(90deg, var(--accent), #C97D3D, #6E8F64);"></div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div class="flex items-center gap-2">
+              <button id="btnPrev" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">‹ 上一步</button>
+              <button id="btnPlayPause" class="sketch-btn primary px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">⏸ 暂停演示</button>
+              <button id="btnNext" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">下一步 ›</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[#6B4E3B]">视角：</span>
+              <button class="sketch-btn active-pill px-2.5 py-1 rounded-lg view-btn" data-view="iso">立体等轴</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="top">俯视平面</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="side">侧视剖面</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Left: Concrete Comparison / Status Cards -->
+        <div class="sketch-box p-4 relative">
+          <div class="washi-tape washi-slate -top-2.5 left-8 rotate-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 id="ledgerTitle" class="font-hand text-lg text-[#3B281B]">实时结构状态对照卡</h3>
+            <span id="ledgerBadge" class="mono text-xs px-2 py-0.5 rounded bg-[#FAF1E2] border border-[#D4BD9C] text-[#8C4D27]"></span>
+          </div>
+          <div id="ledgerGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Right 5 cols -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Principle Card -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-amber -top-2.5 right-8 rotate-2"></div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 id="cardTitle" class="font-hand text-xl text-[#3B281B]"></h3>
+            <span id="cardTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border" style="background: var(--accent-soft); color: var(--accent); border-color: var(--accent);"></span>
+          </div>
+          <p id="cardIntro" class="text-sm leading-relaxed text-[#4E3829] mb-3"></p>
+          <ul id="cardBullets" class="space-y-1.5 text-xs sm:text-[13px] text-[#5B4231] list-none p-0 m-0"></ul>
+          <div id="cardTip" class="mt-3 p-2.5 sketch-box-soft text-xs text-[#6B4E3B] leading-relaxed"></div>
+        </div>
+
+        <!-- Interactive Lab & Classroom Quiz -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-sage -top-2.5 left-10 -rotate-2"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-hand text-xl text-[#3B281B]">交互参数实验台</h3>
+            <span class="mono text-[11px] text-[#6B4E3B]">断边模拟与最短路重算</span>
+          </div>
+
+          <!-- Slider -->
+          <div class="mb-3.5">
+            <div class="flex justify-between items-baseline text-xs sm:text-sm mb-1">
+              <span id="sliderLabel" class="font-semibold text-[#3B281B]"></span>
+              <span id="sliderVal" class="mono font-bold text-base" style="color: var(--accent);"></span>
+            </div>
+            <input id="slParam" type="range" class="journal-slider" />
+            <div id="sliderHints" class="flex justify-between text-[11px] text-[#7D634E] mt-1"></div>
+          </div>
+
+          <!-- Mode Buttons -->
+          <div class="mb-3.5">
+            <div id="modePrompt" class="text-xs font-semibold text-[#3B281B] mb-1.5"></div>
+            <div id="modeBtns" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Classroom Prediction Quiz -->
+          <div class="p-2.5 rounded-xl bg-[#FAF4E8] border border-dashed border-[#C7B296]">
+            <div id="quizQ" class="text-xs font-bold text-[#3B281B] mb-1.5"></div>
+            <div id="quizOpts" class="flex flex-wrap items-center gap-2"></div>
+            <div id="quizFeedback" class="text-xs text-[#6B4E3B] mt-1.5">点击选项检验你的直觉</div>
+          </div>
+        </div>
+
+        <!-- Live Math / Quantitative Formula Block -->
+        <div class="sketch-box p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="font-hand text-xl text-[#3B281B]">原理演算与定量指标</h3>
+            <span class="mono text-[11px] text-[#4A7282]">实时同步参数</span>
+          </div>
+          <div id="kpiGrid" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
+          <div id="formulaBox" class="formula-block text-xs sm:text-[13px] space-y-1.5 text-[#3B281B]"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (function() {
+    const CONFIG = {"steps": [{"short": "城市路网", "sub": "节点与有向边", "stageTitle": "导航软件怎么知道“哪条路最快”？先抽象成图网络", "cardTitle": "01 网络结构 G = (V, E)", "tag": "具象抽象", "intro": "把城市交叉口抽象为节点（Node V），把道路抽象为带权重的边（Edge E，权重=耗时或长度），空间数据库就能用图论算法瞬间算出最优路径。", "bullets": ["• <b>节点 V</b>：路口、立交桥、医院、快递站。", "• <b>边 E 与权重 W</b>：路段距离、限速、单行道方向与实时拥堵。"], "tip": "💡 观察 3D 城市沙盘：起点 A（医院）到终点 F（小区）有多条路网通路。"}, {"short": "最短路径", "sub": "直通大桥最快", "stageTitle": "正常通行：Dijkstra 算法锁定直通大桥（耗时 6 分钟）", "cardTitle": "02 最短路径搜索", "tag": "路径寻优", "intro": "从起点 A 发出探索波，沿权重最小的边逐层扩散，发现走中路跨河大桥 A→C→F 总耗时仅 6 分钟，成为最优路径！", "bullets": ["• <b>边权累加</b>：A→C (3min) + C→F (3min) = 6min。", "• <b>视觉脉冲</b>：金色光球沿当前最优路径连续穿梭。"], "tip": "💡 看看如果走北线绕路需要多久？A→B→E→F = 4+5+3 = 12 分钟！"}, {"short": "突发断边", "sub": "大桥封路重算", "stageTitle": "突发事故！跨河大桥 C→F 封路断边，网络立刻重算！", "cardTitle": "03 连通性与动态绕行", "tag": "断边重算", "intro": "只要在网络边表中把 C→F 标记为“断开/阻断”，算法立刻触发重算，自动切换至备用绕行线路 A→D→F（9 分钟）。", "bullets": ["• <b>连通性价值</b>：只要存在备用通路，网络依然保持“可达”。", "• <b>为什么不能只存线</b>：普通线图层不知道路口是否真正连通（如立交桥上下不互通）。"], "tip": "💡 点击右侧“断开主桥 C-F”按钮，亲眼见证红色警报与绿色备用路线无缝接管！"}, {"short": "全网孤岛", "sub": "双桥全断不可达", "stageTitle": "极端情况：所有跨河通道阻断，终点沦为“不可达孤岛”", "cardTitle": "04 可达性（Reachability）判定", "tag": "孤岛警示", "intro": "若所有通往 F 的关键割边（Bridge Edge）全部中断，BFS 广度优先搜索无法触及终点 F，系统立刻判定“不可达”，用于应急救援评估！", "bullets": ["• <b>可达集合</b>：从医院出发在 10 分钟内能覆盖的节点集合（等时圈）。", "• <b>关键割边识别</b>：提前找出一旦断裂就会造成孤岛的脆弱路段。"], "tip": "💡 点击“双路全断（孤岛）”，看终点 F 亮起不可达警报！"}, {"short": "阻抗调节", "sub": "拥堵权重影响选路", "stageTitle": "动态调节主桥拥堵权重，观察路径何时自动切换", "cardTitle": "05 权重决定真实最优解", "tag": "动态权重", "intro": "最短路径不一定是几何距离最短，而是“阻抗（时间/费用）最小”。当主桥拥堵超过 7 分钟时，绕行南线反而更快！", "bullets": ["• <b>静态距离 vs 动态阻抗</b>：导航实时路况本质是动态修改边权重。", "• <b>应用场景</b>：外卖派单、急救车选路、供水/电力管网爆管关阀分析。"], "tip": "💡 拖动右侧“主桥 C-F 通行耗时”滑块，找到路径自动切换的临界点（6→7分钟）！"}], "slider": {"label": "主桥 C→F 拥堵通行耗时", "min": 2, "max": 12, "step": 1, "init": 3, "hints": ["2分(极畅通)", "6分(临界点)", "12分(严重拥堵)"]}, "modePrompt": "切换路网连通状态模拟：", "modes": [{"title": "全网畅通", "sub": "正常权重寻路"}, {"title": "主桥 C-F 断边", "sub": "自动重算绕行"}, {"title": "双路全断(孤岛)", "sub": "终点不可达"}], "quiz": {"q": "城市高架桥与下方地面道路在地图上呈十字交叉，但车辆不能直接转弯，空间网络模型如何区分？", "options": ["必须打断成两条线", "不共享拓扑节点（仅几何交叉，无连通关系）", "把两条路涂成不同颜色"], "answer": 1, "explain": "网络连通性取决于是否共享拓扑节点，立交桥上下层不设公共节点，算法就不会规划非法左转。"}};
+
+    // ============================================================
+    // Zero-WebGL INK3D Canvas 2D Software 3D Engine
+    // ============================================================
+    class Ink3D {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.yaw = -0.62;
+        this.pitch = 0.58;
+        this.zoom = 1.02;
+        this.items = [];
+      }
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.clientWidth || 640;
+        const h = this.canvas.clientHeight || 400;
+        if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+          this.canvas.width = Math.round(w * dpr);
+          this.canvas.height = Math.round(h * dpr);
+        }
+        this.w = w; this.h = h;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      project(x, y, z) {
+        const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+        const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+        const rz = z - 0.35;
+        const py = ry * cp - rz * sp;
+        const pz = ry * sp + rz * cp;
+        const dist = 4.8;
+        const persp = dist / (dist + py);
+        const scale = Math.min(this.w, this.h) * 0.43 * this.zoom * persp;
+        return { sx: this.w * 0.5 + rx * scale, sy: this.h * 0.56 - pz * scale, depth: py, scale };
+      }
+      clear() { this.items.length = 0; this.ctx.clearRect(0, 0, this.w, this.h); }
+      poly(pts, opts = {}) {
+        const proj = pts.map(p => this.project(p[0], p[1], p[2]));
+        const depth = proj.reduce((s, p) => s + p.depth, 0) / proj.length + (opts.bias || 0);
+        this.items.push({ kind: 'poly', proj, depth, opts });
+      }
+      line(a, b, opts = {}) {
+        const pa = this.project(a[0], a[1], a[2]), pb = this.project(b[0], b[1], b[2]);
+        this.items.push({ kind: 'line', pa, pb, depth: (pa.depth + pb.depth) * 0.5 + (opts.bias || 0), opts });
+      }
+      dot(p, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'dot', pp, depth: pp.depth + (opts.bias || 0), opts });
+      }
+      text(p, str, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'text', pp, str, depth: pp.depth + (opts.bias || -0.25), opts });
+      }
+      box(cx, cy, z0, sx, sy, sz, colors = {}) {
+        const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z1 = z0 + sz;
+        const stroke = colors.stroke || '#3B281B';
+        const lw = colors.lw || 1.0;
+        const bias = colors.bias || 0;
+        this.poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], { fill: colors.top || '#E9C49A', stroke, lw, bias });
+        if (sz > 0.01) {
+          this.poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+          this.poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+        }
+      }
+      ring(cx, cy, z, r, segs, opts = {}) {
+        const pts = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]);
+        }
+        this.poly(pts, opts);
+      }
+      slab() {
+        this.poly([[-1.02,-1.02,-0.07],[1.02,-1.02,-0.07],[1.02,1.02,-0.07],[-1.02,1.02,-0.07]], { fill: '#E5D6BE', stroke: '#8E7358', lw: 1.4, bias: 0.5 });
+        this.poly([[-0.96,-0.96,0],[0.96,-0.96,0],[0.96,0.96,0],[-0.96,0.96,0]], { fill: '#FBF5E8', stroke: '#3B281B', lw: 1.6, bias: 0.45 });
+      }
+      flush() {
+        this.items.sort((a, b) => b.depth - a.depth);
+        const ctx = this.ctx;
+        for (const it of this.items) {
+          if (it.kind === 'poly') {
+            const { proj, opts } = it;
+            ctx.beginPath();
+            proj.forEach((p, idx) => idx ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy));
+            ctx.closePath();
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) {
+              ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.2;
+              if (opts.dash) ctx.setLineDash(opts.dash);
+              ctx.stroke();
+              if (opts.dash) ctx.setLineDash([]);
+            }
+          } else if (it.kind === 'line') {
+            const { pa, pb, opts } = it;
+            ctx.beginPath();
+            ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
+            ctx.strokeStyle = opts.stroke || '#3B281B'; ctx.lineWidth = opts.lw || 1.5; ctx.lineCap = 'round';
+            if (opts.dash) ctx.setLineDash(opts.dash);
+            ctx.stroke();
+            if (opts.dash) ctx.setLineDash([]);
+          } else if (it.kind === 'dot') {
+            const { pp, opts } = it;
+            ctx.beginPath();
+            ctx.arc(pp.sx, pp.sy, opts.r || 4.8, 0, Math.PI * 2);
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.5; ctx.stroke(); }
+          } else if (it.kind === 'text') {
+            const { pp, str, opts } = it;
+            ctx.font = opts.font || '600 10.5px "Noto Serif SC", sans-serif';
+            const align = opts.anchor === 'middle' ? 'center' : (opts.anchor || 'center');
+            ctx.textAlign = align;
+            ctx.textBaseline = 'middle';
+            if (opts.bg) {
+              const m = ctx.measureText(str);
+              const pw = m.width + 10, ph = 18;
+              const bx = align === 'center' ? pp.sx - pw / 2 : (align === 'left' ? pp.sx - 4 : pp.sx - pw + 4);
+              ctx.fillStyle = opts.bg;
+              ctx.beginPath(); ctx.roundRect(bx, pp.sy - ph / 2, pw, ph, 5); ctx.fill();
+              if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1.1; ctx.stroke(); }
+            }
+            ctx.fillStyle = opts.color || '#3B281B';
+            ctx.fillText(str, pp.sx, pp.sy);
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // Chapter-Specific 3D Scene & Quantitative Evaluator
+    // ============================================================
+    
+    function computeMetrics(st) {
+      const wCF = st.param;
+      const mode = st.step === 2 ? 1 : (st.step === 3 ? 2 : st.mode);
+      const costMain = 3 + wCF; // A-C-F
+      const costSouth = 4 + 5;  // A-D-F = 9
+      const costNorth = 4 + 5 + 3; // A-B-E-F = 12
+      let bestPath = '', bestCost = 0, reachable = true;
+      if (mode === 2) { reachable = false; bestPath = '不可达 (孤岛)'; bestCost = '∞'; }
+      else if (mode === 1) { bestPath = 'A → D → F (南线绕行)'; bestCost = costSouth + ' 分钟'; }
+      else {
+        if (costMain <= costSouth) { bestPath = 'A → C → F (主桥直达)'; bestCost = costMain + ' 分钟'; }
+        else { bestPath = 'A → D → F (主桥太堵改绕南线)'; bestCost = costSouth + ' 分钟'; }
+      }
+      return {
+        telemetry: reachable ? `最优：${bestPath} · ${bestCost}` : '⚠ 终点 F 不可达',
+        sliderText: `${wCF} 分钟`,
+        ledgerBadge: reachable ? `总耗时 ${bestCost}` : '连通性中断',
+        kpis: [
+          {label:'主桥方案', val:mode>=1?'已阻断':`${costMain} 分`, bg:'#FAF3E6', bd:'#E0CEB4', col:mode>=1?'#C25943':'#9E6B24'},
+          {label:'南线备用', val:mode===2?'已阻断':`${costSouth} 分`, bg:'#EEF4F7', bd:'#C3D8E0', col:mode===2?'#C25943':'#355A68'},
+          {label:'当前最优', val:String(bestCost), bg:reachable?'#EFF5EC':'#FDF2EF', bd:reachable?'#C7D9C0':'#E2A898', col:reachable?'#2D5A27':'#C25943'}
+        ],
+        formulas: [
+          `<b>1. 当前最优路径：</b><span class="mono font-bold text-[#2D5A27]">${bestPath}</span>`,
+          `<b>2. 临界切换条件：</b>当主桥耗时 <span class="mono">w(C,F) &gt; 6 分钟</span> 时，主桥总耗时超过南线 9 分钟，算法自动切换绕行。`,
+          '<b>3. 图论基石：</b>网络连通性由“节点-边拓扑表”定义，与二维视觉交叉无关。'
+        ],
+        cards: [
+          {title:'A→C→F (主桥)', tag:mode>=1?'断边':'直达', val:mode>=1?'✗ 封路':`${costMain} 分钟`, desc:'距离最短的跨河主干道，受实时拥堵权重影响大。', status: mode===0 && costMain<=costSouth?'win':(mode>=1?'no':'mid')},
+          {title:'A→D→F (南线)', tag:mode===2?'断边':'备用', val:mode===2?'✗ 阻断':'9 分钟', desc:'主桥拥堵超 6 分钟或断边时自动接管。', status: (mode===1 || (mode===0 && costMain>costSouth))?'win':(mode===2?'no':'mid')},
+          {title:'连通性判定', tag:'BFS检测', val:reachable?'✓ 可达':'✗ 孤岛', desc:reachable?'存在有效通路连接起终点。':'所有割边均断，应急系统触发孤岛告警！', status: reachable?'win':'no'}
+        ]
+      };
+    }
+    function renderScene(E, st, now) {
+      E.slab();
+      const mode = st.step === 2 ? 1 : (st.step === 3 ? 2 : st.mode);
+      const wCF = st.param;
+      const useSouth = mode === 1 || (mode === 0 && (3 + wCF) > 9);
+      const reachable = mode !== 2;
+
+      // River strip across middle
+      E.poly([[0.15,-0.92,0.012],[0.38,-0.92,0.012],[0.38,0.92,0.012],[0.15,0.92,0.012]], {fill:'rgba(98,158,184,0.38)', stroke:'#4A7282', lw:1});
+      E.text([0.26, 0.78, 0.04], '城市河道', {color:'#355A68', font:'bold 10px "Noto Serif SC"'});
+
+      const N = {
+        A:[-0.72, 0.0], B:[-0.25, 0.58], C:[-0.08, 0.02], D:[-0.08, -0.58], E:[0.52, 0.52], F:[0.74, -0.04]
+      };
+      const edges = [
+        ['A','B',4,false],['B','E',5,false],['E','F',3,mode===2],
+        ['A','C',3,false],['C','F',wCF,mode>=1],
+        ['A','D',4,false],['D','F',5,mode===2]
+      ];
+      const activePairs = !reachable ? [] : (useSouth ? [['A','D'],['D','F']] : [['A','C'],['C','F']]);
+      const isAct = (u,v) => activePairs.some(p => p[0]===u && p[1]===v);
+
+      edges.forEach(([u,v,w,broken]) => {
+        const a = N[u], b = N[v], act = isAct(u,v);
+        E.line([a[0],a[1],0.06], [b[0],b[1],0.06], {
+          stroke: broken ? '#C25943' : (act ? '#2D5A27' : '#8A7358'),
+          lw: act ? 4.2 : (broken ? 2.4 : 2.0),
+          dash: broken ? [5,5] : null
+        });
+        const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+        E.text([mx, my, 0.14], broken ? '✕ 断' : `${w}分`, {
+          bg: broken?'#C25943':(act?'#2D5A27':'#FFFDF8'),
+          color: (broken||act)?'#FFFDF8':'#3B281B',
+          border: '#3B281B', font:'bold 9.5px ui-monospace, monospace'
+        });
+      });
+
+      // Draw Nodes
+      Object.entries(N).forEach(([k, p]) => {
+        const isStart = k==='A', isEnd = k==='F';
+        E.box(p[0], p[1], 0.02, 0.13, 0.13, isStart||isEnd ? 0.18 : 0.10, {
+          top: isStart?'#4A7282':(isEnd?(reachable?'#6E8F64':'#C25943'):'#E8D5B7'),
+          front: isStart?'#355A68':(isEnd?(reachable?'#3E6B38':'#9E3422'):'#C7B296'),
+          side:'#6B4E3B'
+        });
+        E.text([p[0], p[1], (isStart||isEnd?0.28:0.18)], isStart?'A 医院':(isEnd?(reachable?'F 小区':'F 孤岛!'):k), {
+          bg:'#FFFDF8', border:'#3B281B', color: isEnd&&!reachable?'#C25943':'#3B281B'
+        });
+      });
+
+      // Animated pulse vehicle along optimal route
+      if (reachable) {
+        const chain = useSouth ? [N.A, N.D, N.F] : [N.A, N.C, N.F];
+        const ph = ((now * 0.0007) % 1) * 2;
+        const i = Math.min(1, Math.floor(ph)), f = ph - i;
+        const px = chain[i][0] + (chain[i+1][0]-chain[i][0])*f;
+        const py = chain[i][1] + (chain[i+1][1]-chain[i][1])*f;
+        E.dot([px, py, 0.11], {r: 7, fill:'#FFD166', stroke:'#2D5A27', lw:2.2});
+      }
+    }
+    
+
+    // ============================================================
+    // State, UI Sync & Event Loop
+    // ============================================================
+    const state = {
+      step: 0,
+      stepTime: 0,
+      playing: true,
+      autoContinue: true,
+      param: CONFIG.slider.init,
+      mode: 0,
+      targetYaw: -0.62,
+      targetPitch: 0.58
+    };
+
+    const canvas = document.getElementById('sceneCanvas');
+    const engine = new Ink3D(canvas);
+
+    // Build Step Tabs & Timeline Labels
+    const navEl = document.getElementById('stepNav');
+    const tlEl = document.getElementById('timelineLabels');
+    CONFIG.steps.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5' + (idx === 0 ? ' active' : '');
+      btn.dataset.step = idx;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0">${idx+1}</span>
+        <div class="min-w-0"><div class="font-hand text-base leading-tight truncate">${s.short}</div>
+        <div class="text-[11px] opacity-75 truncate">${s.sub}</div></div>`;
+      btn.addEventListener('click', () => setStep(idx));
+      navEl.appendChild(btn);
+
+      const sp = document.createElement('span');
+      sp.textContent = `0${idx+1} ${s.short}`;
+      tlEl.appendChild(sp);
+    });
+
+    // Build Slider
+    const sl = document.getElementById('slParam');
+    sl.min = CONFIG.slider.min; sl.max = CONFIG.slider.max; sl.step = CONFIG.slider.step; sl.value = CONFIG.slider.init;
+    document.getElementById('sliderLabel').textContent = CONFIG.slider.label;
+    document.getElementById('sliderHints').innerHTML = CONFIG.slider.hints.map(h => `<span>${h}</span>`).join('');
+    sl.addEventListener('input', (e) => { state.param = Number(e.target.value); syncUI(); });
+
+    // Build Mode Buttons
+    document.getElementById('modePrompt').textContent = CONFIG.modePrompt;
+    const modeBox = document.getElementById('modeBtns');
+    CONFIG.modes.forEach((m, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2 py-1.5 rounded-xl text-left mode-btn' + (idx === 0 ? ' active-pill' : '');
+      b.innerHTML = `<div class="font-bold text-xs">${m.title}</div><div class="text-[10px] opacity-80">${m.sub}</div>`;
+      b.addEventListener('click', () => {
+        state.mode = idx;
+        if (typeof m.val === 'number') { state.param = m.val; sl.value = m.val; }
+        document.querySelectorAll('.mode-btn').forEach((x, i) => x.classList.toggle('active-pill', i === idx));
+        syncUI();
+      });
+      modeBox.appendChild(b);
+    });
+
+    // Build Quiz
+    document.getElementById('quizQ').textContent = '📝 课堂先猜：' + CONFIG.quiz.q;
+    const qBox = document.getElementById('quizOpts');
+    CONFIG.quiz.options.forEach((opt, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt';
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.quiz-opt').forEach(x => x.classList.toggle('active-pill', x === b));
+        const fb = document.getElementById('quizFeedback');
+        if (idx === CONFIG.quiz.answer) {
+          fb.innerHTML = `<b class="text-[#2D5A27]">✓ 猜对了！</b>${CONFIG.quiz.explain}`;
+        } else {
+          fb.innerHTML = `<b class="text-[#B83B28]">✗ 再看 3D 演示：</b>${CONFIG.quiz.explain}`;
+        }
+      });
+      qBox.appendChild(b);
+    });
+
+    function syncUI() {
+      const st = CONFIG.steps[state.step];
+      const metrics = computeMetrics(state);
+
+      document.getElementById('stageBadge').textContent = `STEP 0${state.step + 1}`;
+      document.getElementById('stageTitle').textContent = st.stageTitle;
+      document.getElementById('stageTelemetry').textContent = metrics.telemetry;
+
+      document.getElementById('cardTitle').textContent = st.cardTitle;
+      document.getElementById('cardTag').textContent = st.tag;
+      document.getElementById('cardIntro').textContent = st.intro;
+      document.getElementById('cardBullets').innerHTML = st.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('cardTip').textContent = st.tip;
+
+      document.getElementById('sliderVal').textContent = metrics.sliderText;
+      document.getElementById('ledgerBadge').textContent = metrics.ledgerBadge;
+
+      document.getElementById('kpiGrid').innerHTML = metrics.kpis.map(k => `
+        <div class="p-2 rounded-xl border" style="background:${k.bg};border-color:${k.bd};">
+          <div class="text-[11px] text-[#6B4E3B]">${k.label}</div>
+          <div class="mono text-base font-bold" style="color:${k.col};">${k.val}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('formulaBox').innerHTML = metrics.formulas.map(f => `<div>${f}</div>`).join('');
+
+      document.getElementById('ledgerGrid').innerHTML = metrics.cards.map(c => {
+        const hi = c.status === 'win';
+        const no = c.status === 'no';
+        const cls = hi ? 'bg-[#EEF6EC] border-[#537A4B]' : (no ? 'bg-[#FDF2EF] border-[#D99B8C]' : 'bg-[#FAF6EC] border-[#DFD2BE]');
+        const tcls = hi ? 'bg-[#537A4B] text-[#FFFDF8]' : (no ? 'bg-[#FCE3DC] text-[#A23824]' : 'bg-[#EFE5D3] text-[#6B4E3B]');
+        return `<div class="p-2.5 rounded-xl border ${cls}">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="font-bold text-[#3B281B]">${c.title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${tcls}">${c.tag}</span>
+          </div>
+          <div class="mono text-sm font-bold text-[#355A68] mb-1">${c.val}</div>
+          <div class="text-[11px] text-[#5B4231] leading-snug">${c.desc}</div>
+        </div>`;
+      }).join('');
+
+      document.querySelectorAll('.step-tab').forEach((btn, idx) => {
+        const active = idx === state.step;
+        btn.classList.toggle('active', active);
+        const dot = btn.querySelector('span');
+        dot.style.background = active ? 'var(--accent)' : '#E8DAC5';
+        dot.style.color = active ? '#FFFDF8' : '#6B4E3B';
+      });
+    }
+
+    function setStep(idx) {
+      state.step = Math.max(0, Math.min(CONFIG.steps.length - 1, idx));
+      state.stepTime = 0;
+      syncUI();
+    }
+
+    document.getElementById('btnPrev').addEventListener('click', () => setStep(state.step - 1));
+    document.getElementById('btnNext').addEventListener('click', () => setStep(state.step + 1));
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? '⏸ 暂停演示' : '▶ 继续演示';
+    });
+    document.getElementById('btnAutoPlay').addEventListener('click', (e) => {
+      state.autoContinue = !state.autoContinue;
+      e.currentTarget.textContent = `自动连播：${state.autoContinue ? '开' : '关'}`;
+      e.currentTarget.classList.toggle('active-pill', state.autoContinue);
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      state.playing = true;
+      document.getElementById('btnPlayPause').textContent = '⏸ 暂停演示';
+      setStep(0);
+    });
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b === btn));
+        const v = btn.dataset.view;
+        if (v === 'top') { state.targetYaw = 0; state.targetPitch = 1.48; }
+        else if (v === 'side') { state.targetYaw = -0.18; state.targetPitch = 0.24; }
+        else { state.targetYaw = -0.62; state.targetPitch = 0.58; }
+      });
+    });
+
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      state.targetYaw = -0.62; state.targetPitch = 0.58; engine.zoom = 1.02;
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b.dataset.view === 'iso'));
+    });
+
+    document.getElementById('progressTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+      const idx = Math.floor(ratio * CONFIG.steps.length);
+      state.step = idx;
+      state.stepTime = (ratio * CONFIG.steps.length - idx) * 5.5;
+      syncUI();
+    });
+
+    let dragging = false, lx = 0, ly = 0;
+    const wrap = document.getElementById('canvasWrap');
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      state.targetYaw += dx * 0.008;
+      state.targetPitch = Math.max(0.16, Math.min(1.50, state.targetPitch + dy * 0.007));
+    });
+    wrap.addEventListener('pointerup', () => dragging = false);
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      engine.zoom = Math.max(0.68, Math.min(1.55, engine.zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (state.playing) {
+        state.stepTime += dt;
+        if (state.stepTime >= 5.5) {
+          if (state.autoContinue && state.step < CONFIG.steps.length - 1) setStep(state.step + 1);
+          else state.stepTime = 5.5;
+        }
+      }
+      const overall = (state.step + Math.min(1, state.stepTime / 5.5)) / CONFIG.steps.length;
+      document.getElementById('progressFill').style.width = `${(overall * 100).toFixed(1)}%`;
+
+      engine.resize();
+      engine.clear();
+      engine.yaw += (state.targetYaw - engine.yaw) * 0.08;
+      engine.pitch += (state.targetPitch - engine.pitch) * 0.08;
+      renderScene(engine, state, now);
+      engine.flush();
+      requestAnimationFrame(tick);
+    }
+
+    syncUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

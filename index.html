@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="空间数据库与 WebGIS 教程专题：31 讲 3D 手账原理动画（按教材七章编排）+ 空间数据库知识体系星云树与四视图 V3.1 + 客家迁徙长卷 v2.1 配套实验指导四篇，嘉应学院 GIS 教学线成果，单文件离线可开。">
+<title>空间数据库与 WebGIS · 教程专题 · 嘉应学院 GIS 教学</title>
+<style>
+:root{
+  --bg:#f4f6f4; --card:#ffffff; --ink:#12211b; --ink2:#3d4f47; --ink3:#71847b;
+  --line:#e0e6e1; --deep:#0e2b20; --brand:#1b6b4c; --brand-soft:#eef7f1; --brand-line:#b6dcc6;
+  --amber:#a86413; --amber-soft:#fff9ec; --amber-line:#f2d59b;
+  --teal:#0d7a6e; --teal-soft:#edfaf8; --teal-line:#8fded2;
+  --rose:#a82448; --rose-soft:#fff3f6; --rose-line:#f5b9c8;
+  --shadow:0 1px 2px rgba(14,43,32,.05),0 10px 26px rgba(14,43,32,.08);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15.5px;line-height:1.8;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:0 26px;position:relative}
+.hero{background:linear-gradient(135deg,#08201a 0%,#123c2c 46%,#1f7a52 100%);color:#fff;padding:60px 0 48px;margin-bottom:28px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-90px;top:-70px;width:420px;height:420px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 66%)}
+.kicker{display:inline-block;font-size:12px;letter-spacing:1.2px;font-weight:600;background:rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.3);padding:4px 12px;border-radius:99px;margin-bottom:16px}
+.hero h1{font-size:32px;line-height:1.28;margin:0 0 12px;font-weight:800;letter-spacing:-.3px}
+.hero p{margin:0;color:rgba(255,255,255,.93);font-size:14.6px;max-width:860px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hero-meta span{font-size:12.5px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.24);padding:5px 12px;border-radius:8px}
+.btn{display:inline-flex;align-items:center;gap:7px;margin-top:22px;background:#fff;color:#123c2c;font-weight:700;
+  font-size:13.5px;text-decoration:none;padding:9px 18px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);box-shadow:none;margin-left:10px}
+section{margin-top:44px;scroll-margin-top:20px}
+.sec-h{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.sec-num{flex:0 0 auto;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:19px;background:var(--deep);color:#fff;font-weight:800}
+.sec-h h2{margin:0;font-size:22.5px;font-weight:800;letter-spacing:-.2px;line-height:1.32}
+.sec-h .sub{margin:2px 0 0;font-size:13.5px;color:var(--ink3)}
+.s2 .sec-num{background:var(--brand)} .s3 .sec-num{background:var(--teal)}
+.s4 .sec-num{background:var(--amber)} .s5 .sec-num{background:#3d6fbf}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:16px}
+.card>h3{margin:0 0 8px;font-size:17px;font-weight:700}
+.card p{margin:9px 0}
+.lead{font-size:15px;color:var(--ink2)}
+b{color:var(--ink)}
+ul.tight{margin:8px 0 0;padding-left:20px;font-size:14.2px;color:var(--ink2)}
+ul.tight li{margin:4px 0}
+.wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px;margin:16px 0}
+.kb{background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:18px 20px;
+  box-shadow:var(--shadow);text-decoration:none;color:inherit;display:block;transition:transform .12s ease,box-shadow .12s ease}
+.kb:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(14,43,32,.14)}
+.kb .kh{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.kb .kno{font-size:11px;font-weight:800;letter-spacing:.6px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 7px}
+.kb h3{margin:0;font-size:16.5px;font-weight:800}
+.kb p{margin:0;font-size:13.4px;color:var(--ink2)}
+.kb .km{display:inline-block;margin-top:9px;font-size:11.5px;color:var(--ink3);background:#f2f6f3;border:1px solid var(--line);padding:2px 9px;border-radius:99px}
+.chnav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.chnav a{font-size:12.5px;font-weight:700;text-decoration:none;color:#12402e;background:var(--brand-soft);
+  border:1px solid var(--brand-line);border-radius:99px;padding:5px 12px}
+.chnav a:hover{background:#dcefe3}
+.cgrp{margin:22px 0 4px}
+.cgh{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding-left:10px;border-left:4px solid var(--brand)}
+.cgh h4{margin:0;font-size:16px;font-weight:800}
+.cgh em{font-style:normal;font-size:12.5px;color:var(--ink3)}
+.les{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+a.l{display:block;background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px 15px;
+  text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(14,43,32,.04);transition:transform .1s ease,box-shadow .1s ease,border-color .1s ease}
+a.l:hover{transform:translateY(-2px);border-color:var(--brand-line);box-shadow:0 10px 22px rgba(14,43,32,.12)}
+a.l .lc{display:inline-block;min-width:34px;text-align:center;font-size:11.5px;font-weight:800;color:#0d3a29;
+  background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:6px;padding:1px 6px;margin-right:7px}
+a.l .ln{font-size:14.6px;font-weight:700}
+a.l .ls{display:block;margin-top:4px;font-size:12.6px;color:var(--ink2);line-height:1.66}
+.lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:14px;margin:14px 0}
+a.lb{display:block;background:#fff;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;
+  padding:16px 18px;text-decoration:none;color:inherit;box-shadow:var(--shadow)}
+a.lb:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(14,43,32,.13)}
+a.lb h4{margin:0 0 5px;font-size:15.5px;font-weight:800}
+a.lb p{margin:0;font-size:13.3px;color:var(--ink2)}
+a.lb .lm{display:inline-block;margin-top:8px;font-size:11.5px;color:var(--ink3);background:#fdf6e9;border:1px solid var(--amber-line);padding:2px 9px;border-radius:99px}
+.note{background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:11px;padding:13px 17px;margin:14px 0;font-size:13.4px;color:#134431}
+.note .th{display:block;font-weight:800;font-size:12px;letter-spacing:.5px;margin-bottom:5px}
+.tip{background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:11px;padding:13px 17px;margin:14px 0;font-size:13.2px;color:#7a4508;line-height:1.75}
+.tip .th{display:block;font-weight:800;font-size:12px;letter-spacing:.5px;margin-bottom:5px;color:#8a4f08}
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13.6px;background:#fff}
+th,td{padding:10px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#eff5f1;font-weight:700;color:#123c2c;font-size:12.6px;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td code{background:#eef4f0;padding:1px 6px;border-radius:5px;font-size:12.5px;font-family:Consolas,monospace;color:#12402e}
+.sister{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;border:1px dashed var(--brand-line);border-radius:12px;padding:14px 18px;margin:26px 0 0;font-size:13.6px;color:var(--ink2)}
+.sister b{color:var(--brand)}
+.sister a{margin-left:auto;font-size:13px;font-weight:800;color:#0e7d99;text-decoration:none;border:1px solid #9fd6e0;background:#f0fbfd;border-radius:8px;padding:6px 13px}
+.foot{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3);line-height:1.85}
+.foot b{color:var(--ink2)}
+.wm{position:fixed;right:10px;bottom:8px;font-size:11px;letter-spacing:.3px;font-weight:600;color:#4a5c53;opacity:.5;z-index:120;
+  pointer-events:none;user-select:none;background:rgba(255,255,255,.4);padding:2px 8px;border-radius:6px}
+@media (max-width:760px){
+  .wrap{padding:0 14px 60px}.hero{padding:42px 0 34px}.hero h1{font-size:24px}body{font-size:15px}
+  .wide,.lab{grid-template-columns:1fr}.les{grid-template-columns:1fr}
+}
+@media print{.btn,.wm{display:none!important}body{background:#fff}
+  .card,.kb,a.l,a.lb{box-shadow:none}section{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="kicker">嘉应学院 · GIS 教学线 · 空间数据库与 WebGIS</div>
+  <h1>空间数据库与 WebGIS · 教程专题</h1>
+  <p>GEE 与 OGE 两条线讲的是「影像在云上怎么算」，这条线讲「算完的数据落进库里怎么查、怎么设计、怎么发服务」。31 讲 3D 手账动画按教材七章逐节把原理摊开，两份知识体系给出整门课的骨架与四种读法，四份实验指导落在客家迁徙长卷 v2.1 的真库真数据上。</p>
+  <div class="hero-meta">
+    <span>31 讲原理动画</span><span>7 章 · 逐节对撞</span>
+    <span>2 篇知识体系</span><span>4 篇实验指导</span>
+    <span>38 个页面</span><span>单文件 · 断网可开</span>
+  </div>
+  <a class="btn" href="#anim">31 讲动画清单</a>
+  <a class="btn ghost" href="anim/%E5%85%A8%E5%86%8C%E5%AF%BC%E8%88%AA.html">全册导航（31 讲索引）</a>
+</div></div>
+
+<div class="wrap">
+
+<section id="why" class="s1">
+  <div class="sec-h"><div class="sec-num">1</div>
+    <div><h2>这条线补的是结构，不是算子</h2><p class="sub">云上算完，数据还得有地方住、有规矩查</p></div></div>
+  <div class="card">
+    <p class="lead">遥感教学线（GeoScene / GEE / OGE）练的是「同一幅影像用不同平台算出同一个指数」；空间数据库这条线练的是另一件事——<b>把算出来的东西组织成可查询、可维护、可发布的数据资产</b>。前者考算子，后者考结构：表怎么设计、索引怎么建、查询走不走空间索引、服务怎么切图层。</p>
+    <ul class="tight">
+      <li><b>动画负责把「差别」演出来。</b>每条原理都用两个方案并排跑：<code>2.4</code> 共享节点 vs 坐标重合、<code>2.10</code> 全表扫 vs R 树、<code>5.1</code> 三种 SQL 写法对撞「快 vs 对」、<code>7.2</code> 刚性 Schema vs 延迟绑定。看的是差在哪个环节，不是听定义。</li>
+      <li><b>知识体系负责给地图。</b>星云树按点亮顺序带路，四视图 V3.1 把同一份本体摊成思维导图 / 能力矩阵 / 知识图谱 / 学习路线四种读法，谁先谁后、哪块是支撑关系，一眼能查。</li>
+      <li><b>实验指导负责落地。</b>四篇都对着客家迁徙长卷 v2.1 的真库写：史料怎么折成字段、编码怎么定、空间表怎么建、WebGIS 怎么取数出图。不是玩具库上的示例。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="kb" class="s2">
+  <div class="sec-h"><div class="sec-num">2</div>
+    <div><h2>知识体系 · 2 篇</h2><p class="sub">一份本体，两种读法：按顺序走 / 按维度看</p></div></div>
+  <div class="wide"><a class="kb" href="kb/%E7%A9%BA%E9%97%B4%E6%95%B0%E6%8D%AE%E5%BA%93%E7%9F%A5%E8%AF%86%E4%BD%93%E7%B3%BB_%E6%98%9F%E4%BA%91%E6%A0%91.html"><div class="kh"><span class="kno">KB</span><h3>知识成长树（星云版）</h3></div><p>按点亮顺序走的课程知识树，一眼看清先学什么、学到哪算通</p><span class="km">117.7 KB · 单文件</span></a><a class="kb" href="kb/%E7%A9%BA%E9%97%B4%E6%95%B0%E6%8D%AE%E5%BA%93%E7%9F%A5%E8%AF%86%E4%BD%93%E7%B3%BB_%E5%9B%9B%E8%A7%86%E5%9B%BE_V3.1.html"><div class="kh"><span class="kno">KB</span><h3>知识体系四视图 V3.1</h3></div><p>思维导图 / 能力矩阵 / 知识图谱 / 学习路线，同一份本体四种读法</p><span class="km">470.8 KB · 单文件</span></a></div>
+  <div class="note"><span class="th">怎么配合用</span>开课前用星云树定讲授顺序（点亮到哪个节点算这一讲通了）；做课程大纲、申报材料、复习提纲时用四视图，能力矩阵那页直接对应到考核点。两篇都是单文件，投影、断网、发给学生都能开。</div>
+</section>
+
+<section id="anim" class="s3">
+  <div class="sec-h"><div class="sec-num">3</div>
+    <div><h2>3D 手账原理动画 · 31 讲</h2><p class="sub">按教材七章编排，每讲一个原理、一组对撞</p></div></div>
+  <div class="chnav"><a href="#ch1">第一章 绪论 · 3 讲</a><a href="#ch2">第二章 空间数据组织与处理 · 11 讲</a><a href="#ch3">第三章 GIS 软件与空间数据 · 4 讲</a><a href="#ch4">第四章 空间数据库技术选型 · 3 讲</a><a href="#ch5">第五章 空间查询与空间分析 · 4 讲</a><a href="#ch6">第六章 空间数据库设计 · 3 讲</a><a href="#ch7">第七章 新技术与新技术体系 · 3 讲</a></div>
+  <div class="cgrp" id="ch1"><div class="cgh"><h4>第一章 绪论</h4><em>3 讲 · 逐节对撞原理</em></div><div class="les"><a class="l" href="anim/1.2_%E4%B8%89%E8%80%85%E5%85%B3%E7%B3%BB_%E6%89%8B%E8%B4%A63D.html"><span class="lc">1.2</span><span class="ln">三者关系</span><span class="ls">空间数据库 · 地理数据库 · GIS 三者关系</span></a><a class="l" href="anim/1.3_%E4%B8%89%E5%A4%A7%E5%8A%9F%E8%83%BD_%E6%89%8B%E8%B4%A63D.html"><span class="lc">1.3</span><span class="ln">三大功能</span><span class="ls">空间数据库三大核心功能</span></a><a class="l" href="anim/1.4_%E5%88%86%E5%B1%82%E7%BB%93%E6%9E%84_%E6%89%8B%E8%B4%A63D.html"><span class="lc">1.4</span><span class="ln">分层结构</span><span class="ls">逻辑结构 · 物理结构 · 系统组件</span></a></div></div>
+<div class="cgrp" id="ch2"><div class="cgh"><h4>第二章 空间数据组织与处理</h4><em>11 讲 · 逐节对撞原理</em></div><div class="les"><a class="l" href="anim/2.1_%E7%9F%A2%E9%87%8F%E8%A1%A8%E8%BE%BE_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.1</span><span class="ln">矢量表达</span><span class="ls">矢量模型：点 / 线 / 面表达</span></a><a class="l" href="anim/2.2_%E6%A0%85%E6%A0%BC%E5%88%86%E8%BE%A8%E7%8E%87_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.2</span><span class="ln">栅格分辨率</span><span class="ls">栅格分辨率与矢栅精度账</span></a><a class="l" href="anim/2.4_%E6%8B%93%E6%89%91%E4%B8%80%E8%87%B4%E6%80%A7_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.4</span><span class="ln">拓扑一致性</span><span class="ls">拓扑关系：共享节点 vs 坐标重合</span></a><a class="l" href="anim/2.5_%E5%B1%82%E6%AC%A1%E7%BB%93%E6%9E%84_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.5</span><span class="ln">层次结构</span><span class="ls">层次结构：多尺度分级下钻</span></a><a class="l" href="anim/2.6_%E7%BD%91%E7%BB%9C%E5%8F%AF%E8%BE%BE%E6%80%A7_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.6</span><span class="ln">网络可达性</span><span class="ls">网络结构：路径 / 连通性 / 可达性</span></a><a class="l" href="anim/2.7_%E5%88%86%E5%B1%82%E7%AE%A1%E7%90%86_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.7</span><span class="ln">分层管理</span><span class="ls">分层管理：按主题 / 按时间</span></a><a class="l" href="anim/2.8_%E5%88%86%E5%8C%BA%E5%AD%98%E5%82%A8_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.8</span><span class="ln">分区存储</span><span class="ls">分区存储：按地理位置切分</span></a><a class="l" href="anim/2.9_%E7%89%88%E6%9C%AC%E6%8E%A7%E5%88%B6_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.9</span><span class="ln">版本控制</span><span class="ls">版本控制：多版本并存与冲突合并</span></a><a class="l" href="anim/2.10_%E7%B4%A2%E5%BC%95%E8%B5%9B%E8%B7%91_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.10</span><span class="ln">索引赛跑</span><span class="ls">空间索引：R 树索引赛跑</span></a><a class="l" href="anim/2.11_%E7%BD%91%E6%A0%BC%E7%B4%A2%E5%BC%95_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.11</span><span class="ln">网格索引</span><span class="ls">网格索引：规则格网分桶</span></a><a class="l" href="anim/2.12_%E5%9B%9B%E5%8F%89%E6%A0%91_%E6%89%8B%E8%B4%A63D.html"><span class="lc">2.12</span><span class="ln">四叉树</span><span class="ls">四叉树空间索引原理手账</span></a></div></div>
+<div class="cgrp" id="ch3"><div class="cgh"><h4>第三章 GIS 软件与空间数据</h4><em>4 讲 · 逐节对撞原理</em></div><div class="les"><a class="l" href="anim/3.1_%E7%A9%BA%E9%97%B4%E6%95%B0%E6%8D%AE%E5%BC%95%E6%93%8E_%E6%89%8B%E8%B4%A63D.html"><span class="lc">3.1</span><span class="ln">空间数据引擎</span><span class="ls">地理空间数据引擎：翻译管线与索引开关</span></a><a class="l" href="anim/3.2_%E7%A9%BA%E9%97%B4%E6%95%B0%E6%8D%AE%E5%BA%93%E4%BA%A7%E5%93%81_%E6%89%8B%E8%B4%A63D.html"><span class="lc">3.2</span><span class="ln">空间数据库产品</span><span class="ls">空间数据库产品：三场景选型决策</span></a><a class="l" href="anim/3.3_%E7%A9%BA%E9%97%B4%E6%95%B0%E6%8D%AE%E6%96%87%E4%BB%B6%E7%BB%84%E7%BB%87_%E6%89%8B%E8%B4%A63D.html"><span class="lc">3.3</span><span class="ln">空间数据文件组织</span><span class="ls">空间数据文件组织：Shapefile / GeoJSON / KML</span></a><a class="l" href="anim/3.4_%E7%A9%BA%E9%97%B4%E5%AF%B9%E8%B1%A1%E6%A8%A1%E5%9E%8B_%E6%89%8B%E8%B4%A63D.html"><span class="lc">3.4</span><span class="ln">空间对象模型</span><span class="ls">空间对象模型原理手账</span></a></div></div>
+<div class="cgrp" id="ch4"><div class="cgh"><h4>第四章 空间数据库技术选型</h4><em>3 讲 · 逐节对撞原理</em></div><div class="les"><a class="l" href="anim/4.1_PostGIS%E4%BD%93%E7%B3%BB_%E6%89%8B%E8%B4%A63D.html"><span class="lc">4.1</span><span class="ln">PostGIS体系</span><span class="ls">PostgreSQL / PostGIS 体系与扩展机制</span></a><a class="l" href="anim/4.2_PostGIS%E7%AE%80%E4%BB%8B_%E6%89%8B%E8%B4%A63D.html"><span class="lc">4.2</span><span class="ln">PostGIS简介</span><span class="ls">PostGIS 简介：geometry 度 vs geography 千米</span></a><a class="l" href="anim/4.3_%E5%9D%90%E6%A0%87%E7%B3%BB%E9%94%99%E4%BD%8D_%E6%89%8B%E8%B4%A63D.html"><span class="lc">4.3</span><span class="ln">坐标系错位</span><span class="ls">三维经线收敛：1° 经度随纬度缩短</span></a></div></div>
+<div class="cgrp" id="ch5"><div class="cgh"><h4>第五章 空间查询与空间分析</h4><em>4 讲 · 逐节对撞原理</em></div><div class="les"><a class="l" href="anim/5.1_%E7%A9%BA%E9%97%B4%E6%9F%A5%E8%AF%A2_%E6%89%8B%E8%B4%A63D.html"><span class="lc">5.1</span><span class="ln">空间查询</span><span class="ls">空间查询：三种 SQL 写法对撞「快 vs 对」</span></a><a class="l" href="anim/5.4_%E4%B9%9D%E4%BA%A4%E6%A8%A1%E5%9E%8B_%E6%89%8B%E8%B4%A63D.html"><span class="lc">5.4</span><span class="ln">九交模型</span><span class="ls">九交模型：DE-9IM 3×3 矩阵实时填色</span></a><a class="l" href="anim/5.5_%E5%85%AD%E8%B0%93%E8%AF%8D_%E6%89%8B%E8%B4%A63D.html"><span class="lc">5.5</span><span class="ln">六谓词</span><span class="ls">空间关系谓词：九交矩阵 → 六谓词映射</span></a><a class="l" href="anim/5.6_%E7%A9%BA%E9%97%B4%E8%BF%9E%E6%8E%A5_%E6%89%8B%E8%B4%A63D.html"><span class="lc">5.6</span><span class="ln">空间连接</span><span class="ls">空间连接：按名字配对 vs 按位置配对</span></a></div></div>
+<div class="cgrp" id="ch6"><div class="cgh"><h4>第六章 空间数据库设计</h4><em>3 讲 · 逐节对撞原理</em></div><div class="les"><a class="l" href="anim/6.1_%E6%A6%82%E5%BF%B5%E8%AE%BE%E8%AE%A1_%E6%89%8B%E8%B4%A63D.html"><span class="lc">6.1</span><span class="ln">概念设计</span><span class="ls">需求分析与概念设计：空间 E-R 图生长</span></a><a class="l" href="anim/6.2_%E9%80%BB%E8%BE%91%E7%89%A9%E7%90%86%E8%AE%BE%E8%AE%A1_%E6%89%8B%E8%B4%A63D.html"><span class="lc">6.2</span><span class="ln">逻辑物理设计</span><span class="ls">逻辑设计与物理设计：三阶段产物演变</span></a><a class="l" href="anim/6.4_%E8%BF%BD%E6%BA%AF%E7%9F%A9%E9%98%B5_%E6%89%8B%E8%B4%A63D.html"><span class="lc">6.4</span><span class="ln">追溯矩阵</span><span class="ls">设计案例剖析：需求 → 字段追溯矩阵</span></a></div></div>
+<div class="cgrp" id="ch7"><div class="cgh"><h4>第七章 新技术与新技术体系</h4><em>3 讲 · 逐节对撞原理</em></div><div class="les"><a class="l" href="anim/7.2_MongoDB_%E6%89%8B%E8%B4%A63D.html"><span class="lc">7.2</span><span class="ln">MongoDB</span><span class="ls">GIS 与 MongoDB：刚性 Schema vs 延迟绑定</span></a><a class="l" href="anim/7.4_GeoJSON_%E6%89%8B%E8%B4%A63D.html"><span class="lc">7.4</span><span class="ln">GeoJSON</span><span class="ls">GeoJSON 格式与用途：一份数据多端消费</span></a><a class="l" href="anim/7.5_%E4%BA%8C%E4%B8%89%E7%BB%B4%E4%B8%80%E4%BD%93%E5%8C%96_%E6%89%8B%E8%B4%A63D.html"><span class="lc">7.5</span><span class="ln">二三维一体化</span><span class="ls">二三维一体化：空间身份三统一链路</span></a></div></div>
+  <div class="tip"><span class="th">讲次不是连号</span>教材里 <code>2.3</code>、<code>5.2</code>、<code>5.3</code>、<code>6.3</code>、<code>7.1</code>、<code>7.3</code> 六节未出动画，全册导航页把它们标为 C 级静态卡（无需动画即可讲清）。要补的话，把新页放进 <code>anim/</code>、在 <code>manifest.json</code> 加一行、重跑 <code>build.py</code> 即可，章节归属按节号自动归位。</div>
+</section>
+
+<section id="lab" class="s4">
+  <div class="sec-h"><div class="sec-num">4</div>
+    <div><h2>实验指导 · 4 篇</h2><p class="sub">v2.1 · 对齐客家迁徙长卷成果包</p></div></div>
+  <div class="lab"><a class="lb" href="lab/%E5%AE%9E%E9%AA%8C%E6%8C%87%E5%AF%BC%E4%B9%A6_%E7%A9%BA%E9%97%B4%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8EWebGIS_v2.1.html"><h4>实验指导书（总册）</h4><p>建库 → 入库 → 查询 → 设计 → 服务发布全流程，含步骤、截图与验收口径</p><span class="lm">v2.1 · 119.2 KB</span></a><a class="lb" href="lab/%E7%A9%BA%E9%97%B4%E6%95%B0%E6%8D%AE%E5%BA%93_%E5%AD%A6%E7%94%9F%E5%AE%9E%E9%AA%8C%E6%8C%87%E5%AF%BC_v2.1.html"><h4>空间数据库 · 学生实验指导</h4><p>学生手上那一份：按课时拆步骤，参数与验收自查表齐全</p><span class="lm">v2.1 · 69.7 KB</span></a><a class="lb" href="lab/WebGIS%E8%AE%BE%E8%AE%A1%E4%B8%8E%E5%BC%80%E5%8F%91_%E5%AD%A6%E7%94%9F%E5%AE%9E%E9%AA%8C%E6%8C%87%E5%AF%BC_v2.1.html"><h4>WebGIS 设计与开发 · 学生实验指导</h4><p>从建库取数到前端出图，接口、图层与交互逐条落操作</p><span class="lm">v2.1 · 71.5 KB</span></a><a class="lb" href="lab/%E5%B1%9E%E6%80%A7%E6%95%B0%E6%8D%AE%E8%AE%BE%E8%AE%A1%E5%AE%9E%E6%96%BD_%E8%BF%81%E5%BE%99%E6%95%85%E4%BA%8B_v2.1.html"><h4>属性数据设计与实施 · 迁徙故事</h4><p>把客家迁徙史料折成表结构：字段、主外键、编码与数据治理规则</p><span class="lm">v2.1 · 72.4 KB</span></a></div>
+  <div class="note"><span class="th">总册与学生指导的分工</span>总册给教师备课用：全流程步骤、环境清单、验收口径、常见错误截图；两本学生指导按课时拆成可自己照着做的步骤，参数与自查表齐全；属性数据那篇单独把「史料 → 表结构」这段讲透，是这门课最容易翻车的地方。</div>
+</section>
+
+<section id="scope" class="s5">
+  <div class="sec-h"><div class="sec-num">5</div>
+    <div><h2>口径与边界</h2><p class="sub">数字怎么来的、依赖在哪、什么没做</p></div></div>
+  <div class="tw"><table>
+    <tr><th>项</th><th>口径</th></tr>
+    <tr><td>页面数</td><td>38 页 = 31 讲动画 + 1 页全册导航 + 2 篇知识体系 + 4 篇实验指导</td></tr>
+    <tr><td>素材版本</td><td>动画：2026-12-07 全册 3D 手账版（旧版 40 页平铺样章未入库）；知识体系：2026-12-20 星云树 + 四视图 V3.1；实验指导：v2.1（2026-12-16）</td></tr>
+    <tr><td>动画依赖</td><td>31 讲均用 Tailwind 浏览器运行时，已本地化为 <code>assets/tailwind-3.4.17.js</code>（407 KB，全库共一份），断网可开；<code>2.12</code>、<code>3.4</code> 两页另引 Google 字体，断网回落系统字体，动画逻辑不受影响</td></tr>
+    <tr><td>另三类依赖</td><td>知识体系 2 篇、实验指导 4 篇零外部资源；实验指导正文里的 geojson.io、MapLibre、Docker 文档是超链接，不是加载项</td></tr>
+    <tr><td>未做的</td><td>六节跳号未补动画；实验指导四篇未做统一封皮与目录页；课程总纲（学时分配、考核权重）不在本库</td></tr>
+  </table></div>
+</section>
+
+<div class="sister"><b>姊妹库</b> · 同一课程群的另外三条线：GeoScene Pro 基础实验（jyedu-gis-tutorial）、GEE 专题（gee-tutorial）、OGE 开放地球引擎（oge-tutorial）
+  <a href="https://mzatun.github.io/#dualshi">回主页专题版块</a></div>
+
+<div class="foot">
+  <b>嘉应学院 · 地理信息科学 · 钟广锐</b>｜空间数据库与 WebGIS 教程专题｜更新 2026-12-25<br>
+  本页由 <code>manifest.json</code> + <code>build.py</code> 生成，改清单后重跑即可，勿直接手改 index.html。<br>
+  动画 31 讲、知识体系 2 篇、实验指导 4 篇，全部单文件 HTML；引用请注明来源。
+</div>
+</div>
+<div class="wm">嘉应学院 GIS · 空间数据库与 WebGIS 专题</div>
+</body>
+</html>

@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空间数据库知识体系 · 知识成长树（星云版）</title>
+<style>
+  :root {
+    --font-sans: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-theme="dark"] {
+    --bg: #070b14;
+    --bg-grad: radial-gradient(circle at 50% 38%, #111b33 0%, #070b14 72%);
+    --panel: rgba(13, 19, 33, 0.88);
+    --panel-solid: #0f172a;
+    --surface: rgba(30, 41, 59, 0.62);
+    --surface-hover: rgba(51, 65, 85, 0.72);
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(148, 163, 184, 0.34);
+    --text: #f1f5f9;
+    --text-sub: #94a3b8;
+    --text-muted: #64748b;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --success: #34d399;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.52);
+    --pill-bg: rgba(15, 23, 42, 0.84);
+    --canvas-grid: rgba(148, 163, 184, 0.05);
+  }
+  [data-theme="light"] {
+    --bg: #f6f8fc;
+    --bg-grad: radial-gradient(circle at 50% 34%, #ffffff 0%, #eef2f9 75%);
+    --panel: rgba(255, 255, 255, 0.92);
+    --panel-solid: #ffffff;
+    --surface: rgba(241, 245, 249, 0.9);
+    --surface-hover: rgba(226, 232, 240, 0.92);
+    --border: rgba(15, 23, 42, 0.11);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --text: #0f172a;
+    --text-sub: #475569;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --gold: #d97706;
+    --success: #059669;
+    --shadow: 0 10px 30px rgba(15, 23, 42, 0.09);
+    --pill-bg: rgba(255, 255, 255, 0.9);
+    --canvas-grid: rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 30;
+    background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px; flex: none;
+    background: linear-gradient(135deg, #2563eb, #6d28d9 52%, #0d9488);
+    display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px;
+    box-shadow: 0 3px 12px rgba(37, 99, 235, 0.35);
+  }
+  .brand-txt h1 {
+    margin: 0; font-size: 14.5px; font-weight: 700; letter-spacing: 0.2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand-txt .sub {
+    font-size: 11px; color: var(--text-sub);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .top-center { display: flex; align-items: center; gap: 6px; }
+  .seg {
+    display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--text-sub);
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    padding: 5px 11px; border-radius: 6px; cursor: pointer; transition: var(--transition);
+    white-space: nowrap;
+  }
+  .seg button.on {
+    background: var(--panel-solid); color: var(--text);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .seg button:hover:not(.on) { color: var(--text); }
+
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .progress-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 12px 4px 8px; cursor: pointer;
+    transition: var(--transition);
+  }
+  .progress-pill:hover { border-color: var(--gold); }
+  .ring-wrap { width: 24px; height: 24px; position: relative; flex: none; }
+  .ring-wrap svg { transform: rotate(-90deg); width: 24px; height: 24px; }
+  .prog-info { line-height: 1.15; }
+  .prog-info .p-num { font-size: 12px; font-weight: 700; color: var(--gold); }
+  .prog-info .p-rank { font-size: 10px; color: var(--text-sub); }
+
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 8px; height: 34px; padding: 0 10px; cursor: pointer;
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px; transition: var(--transition);
+    white-space: nowrap;
+  }
+  .icon-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+
+  /* Main Stage */
+  .stage {
+    position: fixed; top: 56px; left: 0; right: 0; bottom: 0;
+    background: var(--bg-grad);
+  }
+  #cv { display: block; width: 100%; height: 100%; cursor: grab; }
+  #cv:active { cursor: grabbing; }
+
+  /* Left Sidebar: Search, Filters & Learning Paths */
+  .sidebar {
+    position: fixed; top: 68px; left: 14px; bottom: 14px; width: 276px; z-index: 20;
+    background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: transform var(--transition), opacity var(--transition);
+  }
+  .sidebar.collapsed { transform: translateX(-296px); opacity: 0; pointer-events: none; }
+  .sb-head { padding: 12px 12px 8px; border-bottom: 1px solid var(--border); }
+  .search-box { position: relative; }
+  .search-box input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: inherit; font-size: 12.5px;
+    padding: 8px 30px 8px 30px; outline: none; transition: var(--transition);
+  }
+  .search-box input:focus { border-color: var(--accent); background: var(--panel-solid); }
+  .search-box .s-ic { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 13px; pointer-events: none; }
+  .search-box .s-clr {
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    border: none; background: none; color: var(--text-muted); cursor: pointer;
+    font-size: 13px; display: none; padding: 2px 4px;
+  }
+  .search-box .s-clr.on { display: block; }
+
+  .sb-body { flex: 1; overflow-y: auto; padding: 10px 12px; }
+  .sb-sec-title {
+    font-size: 10.5px; font-weight: 700; color: var(--text-muted);
+    letter-spacing: 0.6px; text-transform: uppercase; margin: 10px 0 6px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sb-sec-title:first-child { margin-top: 2px; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .fpill {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-sub);
+    border-radius: 999px; font-size: 11px; padding: 3px 9px; cursor: pointer;
+    font-family: inherit; transition: var(--transition);
+  }
+  .fpill.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .fpill:hover:not(.on) { color: var(--text); border-color: var(--border-strong); }
+
+  .domain-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+    border-radius: 8px; cursor: pointer; transition: var(--transition);
+    margin-bottom: 3px; border: 1px solid transparent;
+  }
+  .domain-item:hover { background: var(--surface); }
+  .domain-item.off { opacity: 0.35; }
+  .domain-item .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .domain-item .d-info { flex: 1; min-width: 0; }
+  .domain-item .d-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .domain-item .d-sub { font-size: 10px; color: var(--text-sub); }
+  .domain-item .d-prog { font-family: var(--font-mono); font-size: 10.5px; color: var(--gold); font-weight: 700; }
+
+  .path-btn {
+    width: 100%; text-align: left; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); border-radius: 8px;
+    padding: 7px 9px; margin-bottom: 5px; cursor: pointer; font-family: inherit;
+    transition: var(--transition);
+  }
+  .path-btn:hover { border-color: var(--accent); }
+  .path-btn.on { border-color: var(--gold); background: rgba(251, 191, 36, 0.12); }
+  .path-btn .pt { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; }
+  .path-btn .pd { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+
+  .res-list { margin-top: 6px; }
+  .res-item {
+    width: 100%; text-align: left; border: none; background: transparent;
+    color: var(--text); padding: 6px 7px; border-radius: 7px; cursor: pointer;
+    display: flex; align-items: center; gap: 7px; font-family: inherit;
+    transition: var(--transition);
+  }
+  .res-item:hover { background: var(--surface-hover); }
+  .res-item .r-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .res-item .r-main { flex: 1; min-width: 0; }
+  .res-item .r-t { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res-item .r-c { font-size: 10px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res-item .r-star { font-size: 12px; flex: none; }
+
+  .sb-toggle {
+    position: fixed; top: 68px; left: 14px; z-index: 19;
+    display: none;
+  }
+  .sb-toggle.show { display: inline-flex; }
+
+  /* Right Drawer: Node Inspector & Light-Up Card */
+  .inspector {
+    position: fixed; top: 68px; right: 14px; bottom: 14px; width: 348px; z-index: 22;
+    background: var(--panel); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column; overflow: hidden;
+    transform: translateX(370px); opacity: 0; pointer-events: none;
+    transition: transform var(--transition), opacity var(--transition);
+  }
+  .inspector.on { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  .ins-head {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ins-dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .ins-crumb { flex: 1; font-size: 11px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ins-body { flex: 1; overflow-y: auto; padding: 14px; }
+  .ins-title { font-size: 16.5px; font-weight: 800; line-height: 1.35; margin: 0 0 6px; }
+  .ins-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+  .tag {
+    font-size: 10.5px; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-sub);
+  }
+  .tag.lit { background: rgba(251, 191, 36, 0.16); border-color: var(--gold); color: var(--gold); font-weight: 700; }
+
+  .lightup-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 12px; margin-bottom: 14px;
+  }
+  .lightup-btn {
+    width: 100%; border: none; border-radius: 8px; padding: 9px 12px;
+    font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: var(--transition);
+    background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.32);
+  }
+  .lightup-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .lightup-btn.is-lit {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+  }
+  .prereq-warn {
+    margin-top: 8px; font-size: 11px; color: var(--text-sub);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .mini-link {
+    border: none; background: none; color: var(--accent); cursor: pointer;
+    font-size: 11px; font-weight: 600; padding: 0; font-family: inherit;
+    text-decoration: underline;
+  }
+
+  .ins-sec {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    margin: 13px 0 6px; letter-spacing: 0.4px;
+  }
+  .ins-def { font-size: 13px; line-height: 1.68; color: var(--text); margin: 0; }
+  .ins-q {
+    font-size: 12.5px; line-height: 1.6; color: var(--text);
+    background: var(--surface); border-left: 3px solid var(--accent);
+    padding: 8px 10px; border-radius: 0 8px 8px 0;
+  }
+
+  .ev-check {
+    display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px;
+    border-radius: 7px; cursor: pointer; font-size: 12px; line-height: 1.5;
+    transition: var(--transition);
+  }
+  .ev-check:hover { background: var(--surface); }
+  .ev-check input { margin-top: 3px; accent-color: var(--gold); cursor: pointer; }
+
+  .rel-btn {
+    width: 100%; text-align: left; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); border-radius: 8px;
+    padding: 6px 9px; margin-bottom: 5px; cursor: pointer;
+    display: flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12px;
+    transition: var(--transition);
+  }
+  .rel-btn:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .rel-btn .rd { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .rel-btn .rt { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rel-btn .rb { font-size: 10px; color: var(--text-sub); flex: none; }
+  .cross-desc { font-size: 10.5px; color: var(--text-sub); margin: -2px 0 6px 16px; line-height: 1.45; }
+
+  /* Floating Canvas Controls */
+  .canvas-tools {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 18;
+    background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 5px 10px; display: flex; align-items: center; gap: 6px;
+    box-shadow: var(--shadow);
+  }
+  .ct-btn {
+    border: none; background: transparent; color: var(--text-sub);
+    font-family: inherit; font-size: 11.5px; font-weight: 600;
+    padding: 5px 9px; border-radius: 999px; cursor: pointer; transition: var(--transition);
+    white-space: nowrap;
+  }
+  .ct-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .ct-btn.on { background: var(--accent); color: #fff; }
+  .ct-sep { width: 1px; height: 16px; background: var(--border); }
+
+  /* Matrix / Outline View Overlay */
+  #matrixView {
+    position: fixed; top: 56px; left: 0; right: 0; bottom: 0; z-index: 15;
+    background: var(--bg); overflow-y: auto; display: none;
+    padding: 20px 24px 48px 306px;
+  }
+  #matrixView.on { display: block; }
+  #matrixView.wide { padding-left: 24px; }
+  .mx-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 18px;
+  }
+  .mx-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;
+  }
+  .mx-card {
+    background: var(--panel-solid); border: 1px solid var(--border);
+    border-radius: 11px; padding: 13px 14px; cursor: pointer;
+    transition: var(--transition); position: relative;
+  }
+  .mx-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow); }
+  .mx-card.lit { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(251,191,36,0.28); }
+  .mx-card .mc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .mx-card .mc-g { font-size: 10.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+  .mx-card .mc-t { font-size: 14px; font-weight: 700; margin: 0 0 5px; line-height: 1.35; }
+  .mx-card .mc-d { font-size: 12px; color: var(--text-sub); line-height: 1.55; margin: 0 0 9px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mx-card .mc-ft { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); }
+
+  /* Tooltip */
+  #tip {
+    position: fixed; z-index: 40; display: none; max-width: 260px; pointer-events: none;
+    background: var(--panel-solid); border: 1px solid var(--border-strong);
+    border-radius: 10px; padding: 9px 11px; box-shadow: var(--shadow);
+  }
+  #tip.on { display: block; }
+  #tip .tt-g { font-size: 10.5px; color: var(--text-sub); display: flex; align-items: center; gap: 5px; }
+  #tip .tt-t { font-size: 13px; font-weight: 700; margin: 3px 0; }
+  #tip .tt-d { font-size: 11px; color: var(--text-sub); line-height: 1.45; }
+
+  /* Progress & Backup Modal */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(4px); display: none; place-items: center; padding: 16px;
+  }
+  .modal-mask.on { display: grid; }
+  .modal {
+    width: 100%; max-width: 480px; background: var(--panel-solid);
+    border: 1px solid var(--border-strong); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 18px 20px;
+  }
+  .modal h2 { margin: 0 0 6px; font-size: 16px; }
+  .modal p { margin: 0 0 12px; font-size: 12.5px; color: var(--text-sub); line-height: 1.6; }
+  .m-bar-row { margin-bottom: 10px; }
+  .m-bar-lbl { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .m-bar-track { height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+  .m-bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+  .m-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-12px);
+    z-index: 60; background: var(--panel-solid); border: 1px solid var(--gold);
+    color: var(--text); border-radius: 999px; padding: 7px 16px; font-size: 12.5px;
+    font-weight: 600; box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 900px) {
+    .brand-txt .sub { display: none; }
+    .sidebar { width: 250px; }
+    .inspector { width: calc(100vw - 28px); max-width: 360px; }
+    #matrixView { padding-left: 16px; }
+  }
+  @media (max-width: 640px) {
+    .topbar { padding: 0 10px; gap: 6px; }
+    .prog-info .p-rank { display: none; }
+    .seg button { padding: 5px 8px; font-size: 11px; }
+    .canvas-tools { max-width: 94vw; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">Δ</div>
+    <div class="brand-txt">
+      <h1>空间数据库知识体系 · 知识成长树</h1>
+      <div class="sub">课程标准 → 数据模型与结构 → 数据库实现与空间查询</div>
+    </div>
+  </div>
+
+  <div class="top-center">
+    <div class="seg" role="tablist" aria-label="视图模式">
+      <button id="vTree" class="on" role="tab">🌳 成长知识树</button>
+      <button id="v3D" role="tab">✨ 3D 星云图</button>
+      <button id="vMatrix" role="tab">📋 检索卡片库</button>
+    </div>
+  </div>
+
+  <div class="top-right">
+    <div class="progress-pill" id="progBtn" title="查看点亮档案与学习勋章">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 28 28">
+          <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="3"/>
+          <circle id="ringArc" cx="14" cy="14" r="11" fill="none" stroke="#fbbf24" stroke-width="3"
+                  stroke-linecap="round" stroke-dasharray="69.1" stroke-dashoffset="69.1"/>
+        </svg>
+      </div>
+      <div class="prog-info">
+        <div class="p-num" id="progNum">0 / 0 已点亮</div>
+        <div class="p-rank" id="progRank">空间数据库探索者</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="themeBtn" title="切换明亮 / 暗黑风格">☀️ 明亮</button>
+  </div>
+</header>
+
+<button class="icon-btn sb-toggle" id="sbOpenBtn">☰ 检索与筛选</button>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div class="search-box" style="flex:1;">
+        <span class="s-ic">🔍</span>
+        <input id="searchInput" placeholder="搜索知识点、章节或实验 (/)" autocomplete="off">
+        <button class="s-clr" id="searchClear" title="清空">✕</button>
+      </div>
+      <button class="icon-btn" id="sbCloseBtn" style="height:32px;padding:0 8px;" title="收起侧栏">«</button>
+    </div>
+  </div>
+  <div class="sb-body">
+    <div id="searchResultsWrap" style="display:none;">
+      <div class="sb-sec-title"><span>检索结果</span><span id="resCount">0</span></div>
+      <div class="res-list" id="resList"></div>
+    </div>
+
+    <div class="sb-sec-title"><span>课程领域 · 点击显隐</span><button class="mini-link" id="resetFiltersBtn">重置</button></div>
+    <div id="domainList"></div>
+
+    <div class="sb-sec-title">学习阶段筛选</div>
+    <div class="pill-row" id="stagePills">
+      <button class="fpill on" data-stage="all">全部</button>
+      <button class="fpill" data-stage="识记">识记</button>
+      <button class="fpill" data-stage="理解">理解</button>
+      <button class="fpill" data-stage="应用">应用</button>
+      <button class="fpill" data-stage="综合">综合</button>
+    </div>
+
+    <div class="sb-sec-title">点亮状态筛选</div>
+    <div class="pill-row" id="litPills">
+      <button class="fpill on" data-lit="all">全部</button>
+      <button class="fpill" data-lit="lit">✨ 已点亮</button>
+      <button class="fpill" data-lit="ready">🔓 可点亮</button>
+      <button class="fpill" data-lit="unlit">○ 未点亮</button>
+    </div>
+
+    <div class="sb-sec-title">推荐点亮路线</div>
+    <button class="path-btn" data-path="full">
+      <div class="pt"><span>教学日历主线</span><span>16 周</span></div>
+      <div class="pd">课程标准与数据模型奠基 → 数据结构与编码 → 数据库与引擎 → 空间查询与分析</div>
+    </button>
+    <button class="path-btn" data-path="gis32">
+      <div class="pt"><span>核心概念速通</span><span>复习/考研</span></div>
+      <div class="pd">模型与结构双主线 + 数据库与引擎，浓缩核心概念快速复盘</div>
+    </button>
+    <button class="path-btn" data-path="fast">
+      <div class="pt"><span>数据模型主干</span><span>核心链</span></div>
+      <div class="pd">空间实体 → 概念/逻辑/物理模型 → 栅格/矢量结构 → 数据库实现</div>
+    </button>
+
+    <div class="sb-sec-title">下一颗推荐点亮</div>
+    <div id="nextRecList"></div>
+  </div>
+</aside>
+
+<main class="stage">
+  <canvas id="cv"></canvas>
+</main>
+
+<section id="matrixView">
+  <div class="mx-header">
+    <div>
+      <h2 style="margin:0;font-size:17px;">知识树结构化检索卡片库</h2>
+      <div id="mxMeta" style="font-size:12px;color:var(--text-sub);margin-top:3px;"></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="icon-btn" id="mxLightNextBtn">✨ 推荐下一颗</button>
+      <button class="icon-btn" id="mxBackTreeBtn">🌳 返回知识树</button>
+    </div>
+  </div>
+  <div class="mx-grid" id="mxGrid"></div>
+</section>
+
+<aside class="inspector" id="inspector">
+  <div class="ins-head">
+    <span class="ins-dot" id="insDot"></span>
+    <span class="ins-crumb" id="insCrumb"></span>
+    <button class="icon-btn" id="insBackBtn" style="height:26px;padding:0 7px;display:none;">←</button>
+    <button class="icon-btn" id="insCloseBtn" style="height:26px;padding:0 7px;">✕</button>
+  </div>
+  <div class="ins-body">
+    <h2 class="ins-title" id="insTitle"></h2>
+    <div class="ins-tags" id="insTags"></div>
+
+    <div class="lightup-box">
+      <button class="lightup-btn" id="lightupBtn">✨ 点亮此知识节点</button>
+      <div class="prereq-warn" id="prereqWarn" style="display:none;"></div>
+    </div>
+
+    <div class="ins-sec">核心定义与工程定位</div>
+    <p class="ins-def" id="insDef"></p>
+
+    <div class="ins-sec">随堂质询与自测提问</div>
+    <div class="ins-q" id="insQ"></div>
+
+    <div class="ins-sec">点亮掌握判据（勾选自检）</div>
+    <div id="insEv"></div>
+
+    <div class="ins-sec">直接前置知识（构建基础）</div>
+    <div id="insPre"></div>
+
+    <div class="ins-sec">点亮后解锁（后续进阶）</div>
+    <div id="insNext"></div>
+
+    <div class="ins-sec" id="insCrossSec" style="display:none;">跨课程逻辑闭环连线</div>
+    <div id="insCross"></div>
+  </div>
+</aside>
+
+<div class="canvas-tools" id="canvasTools">
+  <button class="ct-btn" id="btnZoomIn" title="放大">＋</button>
+  <button class="ct-btn" id="btnZoomOut" title="缩小">－</button>
+  <button class="ct-btn" id="btnFit" title="重置居中">⌖ 居中全景</button>
+  <span class="ct-sep"></span>
+  <button class="ct-btn on" id="btnCrossToggle">⇄ 跨课闭环线</button>
+  <button class="ct-btn on" id="btnLabelToggle">Aa 节点标签</button>
+  <span class="ct-sep"></span>
+  <button class="ct-btn" id="btnRecommend">⚡ 下一颗可点亮</button>
+</div>
+
+<div id="tip"></div>
+<div id="toast"></div>
+
+<div class="modal-mask" id="progModal">
+  <div class="modal">
+    <h2>✨ 我的空间数据库知识树点亮档案</h2>
+    <p id="modalSummary"></p>
+    <div id="modalBars"></div>
+    <div class="m-actions">
+      <button class="icon-btn" id="btnDemoLight">🌟 演示点亮入门主干</button>
+      <button class="icon-btn" id="btnExportJson">⬇ 导出档案 JSON</button>
+      <button class="icon-btn" id="btnImportJson">⬆ 导入档案</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;">
+      <button class="icon-btn" id="btnResetLit" style="color:#ef4444;">↺ 清空点亮</button>
+      <button class="icon-btn" id="btnCloseModal" style="background:var(--accent);color:#fff;border-color:var(--accent);">完成</button>
+    </div>
+  </div>
+</div>
+
+<script id="tree-data" type="application/json">{"version":"v3.1","groups":[{"id":0,"name":"基础概念","short":"基础概念","verify":"验收","dark":"#36C5F0","light":"#36C5F0"},{"id":1,"name":"空间数据模型","short":"空间数据模型","verify":"验收","dark":"#7C3AED","light":"#7C3AED"},{"id":2,"name":"空间数据结构","short":"空间数据结构","verify":"验收","dark":"#0EA5E9","light":"#0EA5E9"},{"id":3,"name":"数据组织与数据库","short":"数据组织与数据库","verify":"验收","dark":"#10B981","light":"#10B981"},{"id":4,"name":"数据库引擎与实现","short":"数据库引擎与实现","verify":"验收","dark":"#F59E0B","light":"#F59E0B"},{"id":5,"name":"空间查询与分析","short":"空间查询与分析","verify":"验收","dark":"#EF4444","light":"#EF4444"}],"nodes":[{"idx":0,"id":"spatial_db","t":"空间数据库","g":0,"tier":0,"parent":-1,"stage":"理解","ch":"L1 · concept","def":"研究地理空间数据在计算机中如何被抽象、建模、组织、存储、管理与查询分析的课程体系，是 GIS 专业的根基。","q":"请结合实际场景说明：空间数据库 的核心边界与落地判据是什么？","ev":"GIScience→GISystem→GIS / 数据模型→数据结构→空间数据库","pts":["数据是基础","模型是骨架","引擎是杠杆","应用是落点"],"pre":[],"next":[1,5,11,16,21,27,31,41],"tx":0,"ty":0,"x3":180.0,"z3":0.0,"y3":-195.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":1,"id":"course_standard","t":"课程标准与定位","g":0,"tier":1,"parent":0,"stage":"理解","ch":"L2 · concept","def":"课程的地位、目标与资料源界定，回答\"为什么学、学什么、以什么为依据\"。","q":"请结合实际场景说明：课程标准与定位 的核心边界与落地判据是什么？","ev":"四门核心课之首 / ima 知识库/教学反思","pts":["定位先于内容","资料源可溯源"],"pre":[0],"next":[2,3,4,33,34,35,36],"tx":-310,"ty":-262.5,"x3":275.0,"z3":0.0,"y3":-65.0,"paths":["full"],"stageFull":"理解"},{"idx":2,"id":"course_positioning","t":"课程定位","g":0,"tier":2,"parent":1,"stage":"理解","ch":"L3 · concept","def":"空间数据库在 GIS 专业知识链中的角色——GIS 的数据底座课。","q":"请结合实际场景说明：课程定位 的核心边界与落地判据是什么？","ev":"GIS 的血液=数据 / 先修课=空间数据库","pts":["数据底座","先修地位"],"pre":[1],"next":[],"tx":-220,"ty":-693.3333333333334,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":3,"id":"course_objective","t":"课程目标","g":0,"tier":2,"parent":1,"stage":"理解","ch":"L3 · concept","def":"通过本课程，学生应建立\"现实世界→数据模型→数据结构→空间数据库\"的完整映射能力。","q":"请结合实际场景说明：课程目标 的核心边界与落地判据是什么？","ev":"建立数据模型思维 / 能建库会查询","pts":["建模能力","建库能力","查询能力"],"pre":[1],"next":[],"tx":-400,"ty":-667.3333333333334,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":4,"id":"kb_material_db_basis","t":"讲义《GIS应用中的数据库基础》","g":0,"tier":2,"parent":1,"stage":"识记","ch":"L3 · entity","def":"ima 知识库（轩辰'atun的知识库 / 教学反思）中 mzatun 自编讲义，本知识体系的直接资料源。","q":"请结合实际场景说明：讲义《GIS应用中的数据库基础》 的核心边界与落地判据是什么？","ev":"3_GIS应用中的数据库基础_atun.pdf / 轩辰'atun的知识库/教学反思","pts":["三章骨架","模型与结构二分"],"pre":[1],"next":[],"tx":-220,"ty":-641.3333333333334,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"识记"},{"idx":5,"id":"data_model","t":"空间数据模型","g":1,"tier":1,"parent":0,"stage":"理解","ch":"L2 · concept","def":"对现实世界进行认知、简化与抽象，并组织成能反映真实状况的数据集的桥梁，是 GIS 的基础。","q":"请结合实际场景说明：空间数据模型 的核心边界与落地判据是什么？","ev":"概念/逻辑/物理三层 / 对象模型 vs 场模型","pts":["三层抽象","逻辑模型=通常所说的数据模型"],"pre":[0],"next":[6,7,8,9,10],"tx":-310,"ty":87.5,"x3":137.50000000000003,"z3":238.15698604072062,"y3":-65.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":6,"id":"spatial_entity","t":"空间实体与特征","g":1,"tier":2,"parent":5,"stage":"理解","ch":"L3 · concept","def":"对复杂地理事物与现象简化抽象得到的结果，简称空间实体，与一定空间位置相关。","q":"请结合实际场景说明：空间实体与特征 的核心边界与落地判据是什么？","ev":"道路/地块/河流 / 四特征","pts":["位置/属性/时间/关系四特征"],"pre":[5],"next":[37],"tx":-400,"ty":-615.3333333333334,"x3":185.00000000000003,"z3":320.4293994002423,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":7,"id":"abstraction_layers","t":"空间抽象三层次","g":1,"tier":2,"parent":5,"stage":"理解","ch":"L3 · concept","def":"从现实世界到空间数据库需经过概念模型、逻辑模型、物理模型三级抽象。","q":"请结合实际场景说明：空间抽象三层次 的核心边界与落地判据是什么？","ev":"外模式→概念→逻辑→物理→空间数据库","pts":["逐级映射","数据建模=概念+逻辑"],"pre":[5],"next":[],"tx":-220,"ty":-589.3333333333334,"x3":185.00000000000003,"z3":320.4293994002423,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":8,"id":"conceptual_model","t":"概念模型","g":1,"tier":2,"parent":5,"stage":"理解","ch":"L3 · concept","def":"地理空间中事物与现象的抽象概念集，是系统抽象的最高层，独立于具体计算机实现。","q":"请结合实际场景说明：概念模型 的核心边界与落地判据是什么？","ev":"对象模型 / 场模型","pts":["对象+场为两大基本","模型取决于问题"],"pre":[5],"next":[50,66,67,69,70],"tx":-400,"ty":-563.3333333333334,"x3":185.00000000000003,"z3":320.4293994002423,"y3":65.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":9,"id":"logical_model","t":"逻辑模型","g":1,"tier":2,"parent":5,"stage":"理解","ch":"L3 · concept","def":"描述概念模型中实体及其关系的逻辑结构，是系统抽象的中间层，通常所说的\"空间数据模型\"即指它。","q":"请结合实际场景说明：逻辑模型 的核心边界与落地判据是什么？","ev":"数据结构+操作+约束","pts":["常说的数据模型","决定数据结构"],"pre":[5],"next":[46],"tx":-220,"ty":-537.3333333333334,"x3":185.00000000000003,"z3":320.4293994002423,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":10,"id":"physical_model","t":"物理模型","g":1,"tier":2,"parent":5,"stage":"理解","ch":"L3 · concept","def":"概念模型在计算机内部具体的存储形式与操作机制，是系统抽象的最底层。","q":"请结合实际场景说明：物理模型 的核心边界与落地判据是什么？","ev":"磁盘存放 / 梅州市城市基础地理信息系统数据库设计","pts":["最底层","落到空间数据库"],"pre":[5],"next":[38],"tx":-400,"ty":-511.33333333333337,"x3":185.00000000000003,"z3":320.4293994002423,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":11,"id":"data_structure","t":"空间数据结构","g":2,"tier":1,"parent":0,"stage":"理解","ch":"L2 · concept","def":"适合于计算机存储、管理与处理的数据逻辑结构，是数据逻辑模型与数据文件格式之间的桥梁。","q":"请结合实际场景说明：空间数据结构 的核心边界与落地判据是什么？","ev":"矢量 vs 栅格 / 数据结构→文件格式","pts":["矢量/栅格二分","模型的实现层"],"pre":[0],"next":[12,13,14,15,44],"tx":-400,"ty":262.5,"x3":-137.49999999999994,"z3":238.15698604072065,"y3":-65.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":12,"id":"raster_structure","t":"栅格结构","g":2,"tier":2,"parent":11,"stage":"理解","ch":"L3 · concept","def":"将地理空间划分为规则小单元（像元），空间位置由行列号表示的数据结构。","q":"请结合实际场景说明：栅格结构 的核心边界与落地判据是什么？","ev":"像元(Cell) / Forest/Road 多个栅格集","pts":["定位隐含","结构简单但量大"],"pre":[11],"next":[52],"tx":-310,"ty":-485.33333333333337,"x3":-184.99999999999991,"z3":320.42939940024235,"y3":65.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":13,"id":"vector_structure","t":"矢量结构","g":2,"tier":2,"parent":11,"stage":"理解","ch":"L3 · concept","def":"把 GIS 数据组织为点、线、面几何对象形式，基于对象实体模型的计算机实现。","q":"请结合实际场景说明：矢量结构 的核心边界与落地判据是什么？","ev":"点(x,y) / 线/面顶点序列","pts":["离散要素理想表示","分析复杂"],"pre":[11],"next":[51,72],"tx":-490,"ty":-459.33333333333337,"x3":-184.99999999999991,"z3":320.42939940024235,"y3":65.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":14,"id":"shapefile","t":"Shapefile 格式","g":2,"tier":2,"parent":11,"stage":"应用","ch":"L3 · entity","def":"ArcGIS 主流的非拓扑矢量数据格式，至少由 .shp/.shx/.dbf 三文件组成。","q":"请结合实际场景说明：Shapefile 格式 的核心边界与落地判据是什么？","ev":".shp/.shx/.dbf / 省级行政区.shp","pts":["三文件最小集","非拓扑"],"pre":[11],"next":[],"tx":-310,"ty":-433.33333333333337,"x3":-184.99999999999991,"z3":320.42939940024235,"y3":65.0,"paths":["full"],"stageFull":"应用"},{"idx":15,"id":"dem_model","t":"DEM 数字高程模型","g":2,"tier":2,"parent":11,"stage":"理解","ch":"L3 · concept","def":"带有高程维度地形的表达模型，可通过多种数据结构实现。","q":"请结合实际场景说明：DEM 数字高程模型 的核心边界与落地判据是什么？","ev":"等高线/GRID/TIN / 高程点","pts":["模型≠结构","多种实现"],"pre":[11],"next":[],"tx":-490,"ty":-407.33333333333337,"x3":-184.99999999999991,"z3":320.42939940024235,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":16,"id":"data_file","t":"空间数据组织与数据库","g":3,"tier":1,"parent":0,"stage":"理解","ch":"L2 · concept","def":"研究空间数据如何有意义地\"取\"与\"存\"——从数据模型、数据结构到空间数据库的组织管理。","q":"请结合实际场景说明：空间数据组织与数据库 的核心边界与落地判据是什么？","ev":"栅格库/矢量库 / 文件式/数据库式/Web式","pts":["组织=有意义地取","三种使用形式"],"pre":[0],"next":[17,18,19,20,40],"tx":310,"ty":-175.0,"x3":-275.0,"z3":3.3677786976552216e-14,"y3":-65.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":17,"id":"spatial_data_org","t":"空间数据组织与管理","g":3,"tier":2,"parent":16,"stage":"理解","ch":"L3 · concept","def":"将不同空间数据模型/形式，组织进文件、关系库、对象-关系库或面向对象库中。","q":"请结合实际场景说明：空间数据组织与管理 的核心边界与落地判据是什么？","ev":"现实世界→空间数据库 / 文件/关系库/对象库","pts":["组织即取数","标准链路"],"pre":[16],"next":[39,73],"tx":400,"ty":-381.33333333333337,"x3":-370.0,"z3":4.531193156845207e-14,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":18,"id":"geodatabase","t":"Geodatabase 空间数据库","g":3,"tier":2,"parent":16,"stage":"应用","ch":"L3 · concept","def":"某一区域内关于地理要素特征的数据集合，是 GIS 在计算机中存储的与应用相关的空间数据总和。","q":"请结合实际场景说明：Geodatabase 空间数据库 的核心边界与落地判据是什么？","ev":"Personal/File/ArcSDE GDB / 栅格库+矢量库","pts":["ArcGIS 核心模型","三类 GDB"],"pre":[16],"next":[59,60],"tx":220,"ty":-355.33333333333337,"x3":-370.0,"z3":4.531193156845207e-14,"y3":65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":19,"id":"access_modes","t":"三种使用形式","g":3,"tier":2,"parent":16,"stage":"理解","ch":"L3 · concept","def":"空间数据的三种访问方式：文件式、数据库式、Web 式。","q":"请结合实际场景说明：三种使用形式 的核心边界与落地判据是什么？","ev":"文件式=shp / Web式=OGC 网址","pts":["文件/数据库/Web 三分"],"pre":[16],"next":[],"tx":400,"ty":-329.33333333333337,"x3":-370.0,"z3":4.531193156845207e-14,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":20,"id":"ogc_services","t":"OGC 服务","g":3,"tier":2,"parent":16,"stage":"应用","ch":"L3 · entity","def":"开放地理空间信息联盟制定的 Web 空间数据服务规范族。","q":"请结合实际场景说明：OGC 服务 的核心边界与落地判据是什么？","ev":"WMS/WFS/WCS/WMTS/WPS / 天地图 OGC 服务","pts":["开放标准","Web 式落点"],"pre":[16],"next":[61],"tx":220,"ty":-303.33333333333337,"x3":-370.0,"z3":4.531193156845207e-14,"y3":65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":21,"id":"spatial_db_engine","t":"空间数据库引擎与实现","g":4,"tier":1,"parent":0,"stage":"应用","ch":"L2 · concept","def":"在常规 DBMS 之上扩展空间类型、索引与算子的中间层，使关系数据库能高效管理空间数据。","q":"请结合实际场景说明：空间数据库引擎与实现 的核心边界与落地判据是什么？","ev":"关系库+SQL / ArcSDE/PostGIS","pts":["引擎扩展 DBMS","商用+开源"],"pre":[0],"next":[22,23,24,25,26,43,45],"tx":400,"ty":0.0,"x3":-137.5000000000001,"z3":-238.1569860407206,"y3":-65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":22,"id":"dbms_foundation","t":"关系数据库与 SQL","g":4,"tier":2,"parent":21,"stage":"理解","ch":"L3 · concept","def":"以关系模型组织数据、用 SQL 进行定义与查询的数据库基础。","q":"请结合实际场景说明：关系数据库与 SQL 的核心边界与落地判据是什么？","ev":"表/主键/外键 / SELECT ... WHERE","pts":["关系模型","SQL 基础"],"pre":[21],"next":[42],"tx":490,"ty":-277.33333333333337,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":23,"id":"spatial_db_engine_concept","t":"空间数据引擎概念","g":4,"tier":2,"parent":21,"stage":"理解","ch":"L3 · concept","def":"在 DBMS 与应用之间管理空间数据存储、索引与并发访问的中间软件层。","q":"请结合实际场景说明：空间数据引擎概念 的核心边界与落地判据是什么？","ev":"空间索引(R树) / 存储/索引/并发","pts":["中间层","空间索引下沉"],"pre":[21],"next":[],"tx":310,"ty":-251.33333333333337,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":24,"id":"arcsde","t":"ArcSDE","g":4,"tier":2,"parent":21,"stage":"应用","ch":"L3 · entity","def":"Esri 的商用空间数据引擎，将空间数据存入企业级 DBMS 并支持多用户版本化编辑。","q":"请结合实际场景说明：ArcSDE 的核心边界与落地判据是什么？","ev":"企业级 DBMS / 版本化多用户","pts":["商用","企业级"],"pre":[21],"next":[],"tx":490,"ty":-225.33333333333337,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":25,"id":"postgis","t":"PostGIS","g":4,"tier":2,"parent":21,"stage":"应用","ch":"L3 · entity","def":"开源 PostgreSQL 的空间扩展，提供空间类型、索引与数百个空间函数。","q":"请结合实际场景说明：PostGIS 的核心边界与落地判据是什么？","ev":"PostgreSQL 扩展 / ST_ 空间函数","pts":["开源标准","函数丰富"],"pre":[21],"next":[47],"tx":310,"ty":-199.33333333333337,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":26,"id":"filegdb_pgdb","t":"Personal/File Geodatabase","g":4,"tier":2,"parent":21,"stage":"应用","ch":"L3 · entity","def":"桌面级 Geodatabase 实现：Personal GDB（Access，单用户）与 File GDB（跨平台文件库）。","q":"请结合实际场景说明：Personal/File Geodatabase 的核心边界与落地判据是什么？","ev":"File GDB(跨平台) / Personal GDB(Access)","pts":["桌面级","Shapefile 进阶"],"pre":[21],"next":[],"tx":490,"ty":-173.33333333333337,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full"],"stageFull":"应用"},{"idx":27,"id":"spatial_query_analysis","t":"空间查询与分析","g":5,"tier":1,"parent":0,"stage":"应用","ch":"L2 · concept","def":"基于已组织好的空间数据库，进行空间查询、拓扑运算与空间分析，是知识体系的落点与价值出口。","q":"请结合实际场景说明：空间查询与分析 的核心边界与落地判据是什么？","ev":"空间查询 / 栅格分析 vs 矢量统计","pts":["价值出口","栅格 vs 矢量"],"pre":[0],"next":[28,29,30,56],"tx":310,"ty":175.0,"x3":137.50000000000003,"z3":-238.15698604072062,"y3":-65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":28,"id":"spatial_query","t":"空间查询","g":5,"tier":2,"parent":27,"stage":"应用","ch":"L3 · concept","def":"在 SQL 基础上扩展空间谓词与空间连接，实现\"在哪/与谁相邻/包含谁\"类查询。","q":"请结合实际场景说明：空间查询 的核心边界与落地判据是什么？","ev":"ST_Intersects / 空间连接","pts":["SQL 空间扩展","能力落点"],"pre":[27],"next":[65],"tx":220,"ty":-147.33333333333337,"x3":185.00000000000003,"z3":-320.4293994002423,"y3":65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":29,"id":"topology","t":"拓扑关系","g":5,"tier":2,"parent":27,"stage":"理解","ch":"L3 · concept","def":"空间实体间不依赖坐标即可确定的相互关系（邻接、连通、包含等）。","q":"请结合实际场景说明：拓扑关系 的核心边界与落地判据是什么？","ev":"邻接/连通/包含 / 拓扑检查","pts":["矢量核心","数据质量保障"],"pre":[27],"next":[49,55],"tx":400,"ty":-121.33333333333337,"x3":185.00000000000003,"z3":-320.4293994002423,"y3":65.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":30,"id":"spatial_analysis_tools","t":"空间分析 vs 空间统计","g":5,"tier":2,"parent":27,"stage":"应用","ch":"L3 · concept","def":"ArcGIS 中 Spatial Analyst（多处理栅格）与 Spatial Statistics（多处理矢量）两类工具箱的辨析。","q":"请结合实际场景说明：空间分析 vs 空间统计 的核心边界与落地判据是什么？","ev":"Spatial Analyst=栅格 / Spatial Statistics=矢量","pts":["栅格 vs 矢量","场 vs 对象"],"pre":[27],"next":[63,64],"tx":220,"ty":-95.33333333333337,"x3":185.00000000000003,"z3":-320.4293994002423,"y3":65.0,"paths":["full","gis32"],"stageFull":"应用"},{"idx":31,"id":"teaching_calendar","t":"教学实施与实验(教学日历)","g":0,"tier":1,"parent":0,"stage":"理解","ch":"L2 · concept","def":"以\"教学日历\"为主线组织 16 周教学与实验，把前述各专题串成可执行的学习路线。","q":"请结合实际场景说明：教学实施与实验(教学日历) 的核心边界与落地判据是什么？","ev":"16周安排 / 实验设计","pts":["周次落地","实验驱动"],"pre":[0],"next":[32],"tx":-400,"ty":-87.5,"x3":275.0,"z3":0.0,"y3":-65.0,"paths":["full"],"stageFull":"理解"},{"idx":32,"id":"week_schedule","t":"周次安排主线","g":0,"tier":2,"parent":31,"stage":"理解","ch":"L3 · concept","def":"将课程分为奠基、结构、组织、引擎、分析五个阶段（约 16 周）的总体排程。","q":"请结合实际场景说明：周次安排主线 的核心边界与落地判据是什么？","ev":"阶段1 模型奠基 / 阶段5 综合实验","pts":["五阶段递进","日历即路线"],"pre":[31],"next":[],"tx":-310,"ty":-69.33333333333337,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":33,"id":"db_basic_concept","t":"数据与数据库基础概念","g":0,"tier":2,"parent":1,"stage":"理解","ch":"L3 · concept","def":"数据、数据库、数据库管理系统（DBMS）与数据库系统的基本定义及相互关系。","q":"请结合实际场景说明：数据与数据库基础概念 的核心边界与落地判据是什么？","ev":"学生表是数据库，MySQL 是 DBMS / DBS = DB + DBMS + 应用 + 管理员","pts":["数据是符号记录","DB 有组织可共享","DBMS 是系统软件"],"pre":[1],"next":[],"tx":-400,"ty":-43.333333333333364,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":34,"id":"db_development_history","t":"数据库技术发展","g":0,"tier":2,"parent":1,"stage":"识记","ch":"L3 · concept","def":"数据库技术从人工管理、文件系统到数据库系统，再到空间/NoSQL/分布式数据库的演进历程。","q":"请结合实际场景说明：数据库技术发展 的核心边界与落地判据是什么？","ev":"文件系统→关系库→NoSQL / 从专属程序到数据独立","pts":["三阶段演进","数据独立性驱动","通向 NoSQL"],"pre":[1],"next":[],"tx":-220,"ty":-17.333333333333364,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"识记"},{"idx":35,"id":"gis_db_position","t":"空间数据库在GIS中的地位","g":0,"tier":2,"parent":1,"stage":"理解","ch":"L3 · concept","def":"空间数据库作为 GIS 数据底座，承接 GIScience 理论、支撑 GISystem 实现与 GIService 应用的枢纽定位。","q":"请结合实际场景说明：空间数据库在GIS中的地位 的核心边界与落地判据是什么？","ev":"GIScience→GISystem→GIService / 四门核心课之首","pts":["数据底座","先修地位","四门核心课链"],"pre":[1],"next":[],"tx":-400,"ty":8.666666666666636,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":36,"id":"course_map_tree","t":"课程知识树地图","g":0,"tier":2,"parent":1,"stage":"综合","ch":"L3 · concept","def":"把全课组织为一棵知识树：根=空间抽象与计算，干=建模-存储-索引-查询-设计，枝=PostGIS/NoSQL，叶=函数写法。","q":"请结合实际场景说明：课程知识树地图 的核心边界与落地判据是什么？","ev":"根干枝叶四层结构 / 第17周重构对照","pts":["根=空间抽象","干=五大环节","期末重构检验"],"pre":[1],"next":[],"tx":-220,"ty":34.666666666666636,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"综合"},{"idx":37,"id":"spatial_data_character","t":"空间数据特征","g":0,"tier":2,"parent":6,"stage":"理解","ch":"L3 · concept","def":"空间数据区别于一般数据的特性：空间性（位置）、多维性、动态性、海量性与空间关系复杂性。","q":"请结合实际场景说明：空间数据特征 的核心边界与落地判据是什么？","ev":"位置+属性+时间三维 / 拓扑邻接关系","pts":["空间性","空间关系复杂","需专用索引"],"pre":[6],"next":[],"tx":-490,"ty":60.666666666666636,"x3":370.0,"z3":0.0,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":38,"id":"coordinate_system","t":"坐标系与投影","g":1,"tier":2,"parent":10,"stage":"应用","ch":"L3 · concept","def":"地理坐标系（经纬度）与投影坐标系（平面坐标）及其转换，是空间数据物理存储的位置基准。","q":"请结合实际场景说明：坐标系与投影 的核心边界与落地判据是什么？","ev":"WGS84→Web Mercator / 高斯克吕格3度带","pts":["地理vs投影坐标","EPSG 编码","投影转换"],"pre":[10],"next":[58],"tx":-310,"ty":86.66666666666663,"x3":185.00000000000003,"z3":320.4293994002423,"y3":65.0,"paths":["full"],"stageFull":"应用"},{"idx":39,"id":"file_org_evolution","t":"空间数据组织形态演进","g":3,"tier":2,"parent":17,"stage":"理解","ch":"L3 · concept","def":"空间数据组织从文件→关系库→对象关系库→NoSQL 的四代演进路径。","q":"请结合实际场景说明：空间数据组织形态演进 的核心边界与落地判据是什么？","ev":"Shapefile→PostGIS→MongoDB / 树→矩阵→图谱","pts":["四代演进","同构个人知识库","复杂度驱动"],"pre":[17],"next":[74],"tx":310,"ty":112.66666666666663,"x3":-370.0,"z3":4.531193156845207e-14,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":40,"id":"data_import_export","t":"空间数据导入导出","g":3,"tier":2,"parent":16,"stage":"应用","ch":"L3 · concept","def":"用 Shapefile/GeoJSON/CSV 等格式与数据库之间双向转换数据的过程与工具。","q":"请结合实际场景说明：空间数据导入导出 的核心边界与落地判据是什么？","ev":"shp2pgsql 导入 / ogr2ogr 格式转换","pts":["字段契约","shp2pgsql","ogr2ogr"],"pre":[16],"next":[75],"tx":400,"ty":138.66666666666663,"x3":-370.0,"z3":4.531193156845207e-14,"y3":65.0,"paths":["full"],"stageFull":"应用"},{"idx":41,"id":"spatial_db_design_intro","t":"空间数据库设计概述","g":3,"tier":2,"parent":0,"stage":"理解","ch":"L3 · concept","def":"从需求到落库的完整设计流程：需求识别→概念设计→逻辑选型→物理与坐标系→索引优化。","q":"请结合实际场景说明：空间数据库设计概述 的核心边界与落地判据是什么？","ev":"五阶段设计 / 校园 GeoDatabase 案例","pts":["五阶段","知识汇合","从零建库"],"pre":[0],"next":[57,76],"tx":-60.0,"ty":164.66666666666663,"x3":-370.0,"z3":4.531193156845207e-14,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":42,"id":"sql_foundation","t":"SQL语言基础","g":4,"tier":2,"parent":22,"stage":"应用","ch":"L3 · structure","def":"结构化查询语言：DDL（定义）、DML（操作）、DQL（查询）、DCL（控制）四类语句。","q":"请结合实际场景说明：SQL语言基础 的核心边界与落地判据是什么？","ev":"CREATE TABLE / SELECT ... WHERE","pts":["DDL/DML/DQL/DCL","SELECT 核心","空间 SQL 扩展"],"pre":[22],"next":[48],"tx":580,"ty":190.66666666666663,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full"],"stageFull":"应用"},{"idx":43,"id":"postgresql_intro","t":"PostgreSQL数据库","g":4,"tier":2,"parent":21,"stage":"理解","ch":"L3 · structure","def":"开源对象关系型数据库，PostGIS 的宿主系统，支持事务、MVCC 与丰富扩展。","q":"请结合实际场景说明：PostgreSQL数据库 的核心边界与落地判据是什么？","ev":"pgAdmin 管理 / CREATE EXTENSION postgis","pts":["开源对象关系","事务 MVCC","扩展机制"],"pre":[21],"next":[],"tx":310,"ty":216.66666666666663,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":44,"id":"spatial_index","t":"空间索引","g":4,"tier":2,"parent":11,"stage":"理解","ch":"L3 · structure","def":"为加速空间查询而建立的几何对象位置索引：格网、四叉树、R树、空间填充曲线等。","q":"请结合实际场景说明：空间索引 的核心边界与落地判据是什么？","ev":"R树 MBR 过滤 / Geohash 编码","pts":["MBR 过滤","R树族","空间填充曲线"],"pre":[11],"next":[79],"tx":-310,"ty":242.66666666666663,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":45,"id":"nosql_overview","t":"NoSQL数据库概览","g":4,"tier":2,"parent":21,"stage":"理解","ch":"L3 · structure","def":"非关系型数据库家族：文档型（MongoDB）、键值型、列存储、图数据库，强调灵活模式与横向扩展。","q":"请结合实际场景说明：NoSQL数据库概览 的核心边界与落地判据是什么？","ev":"MongoDB 文档 / Redis 键值","pts":["四类 NoSQL","schema-later","横向扩展"],"pre":[21],"next":[],"tx":310,"ty":268.66666666666663,"x3":-185.00000000000017,"z3":-320.42939940024223,"y3":65.0,"paths":["full"],"stageFull":"理解"},{"idx":46,"id":"relational_model","t":"关系模型","g":1,"tier":3,"parent":9,"stage":"理解","ch":"L4 · concept","def":"以二维表（关系）组织数据、用关系代数操作的逻辑数据模型。","q":"请结合实际场景说明：关系模型 的核心边界与落地判据是什么？","ev":"学生表(学号,姓名,年龄) / 选择运算 σ","pts":["二维表结构","关系代数","规范化"],"pre":[9],"next":[68],"tx":-130,"ty":-693.3333333333334,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":47,"id":"postgis_geometry","t":"PostGIS几何类型与函数","g":3,"tier":3,"parent":25,"stage":"应用","ch":"L4 · concept","def":"PostGIS 提供的 geometry 列类型及 ST_ 前缀的空间函数库（建几何、查询、关系判断、拓扑操作）。","q":"请结合实际场景说明：PostGIS几何类型与函数 的核心边界与落地判据是什么？","ev":"ST_Buffer(geom,500) / ALTER TABLE ADD geometry","pts":["geometry 列","ST_ 函数库","GiST 索引"],"pre":[25],"next":[],"tx":220,"ty":-667.3333333333334,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":48,"id":"spatial_sql","t":"空间SQL","g":4,"tier":3,"parent":42,"stage":"应用","ch":"L4 · structure","def":"在标准 SQL 上扩展空间类型与函数，支持几何存储、空间关系判断与空间运算的查询语言。","q":"请结合实际场景说明：空间SQL 的核心边界与落地判据是什么？","ev":"SELECT * FROM poi WHERE ST_DWithin(geom,...)","pts":["ST_ 函数","空间条件查询","过滤精炼"],"pre":[42],"next":[],"tx":670,"ty":-641.3333333333334,"x3":-232.5000000000002,"z3":-402.70181275976387,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":49,"id":"de9im_matrix","t":"九交模型DE-9IM","g":5,"tier":3,"parent":29,"stage":"综合","ch":"L4 · structure","def":"用两个几何体的内部、边界、外部共 9 个交集是否为空构成 3×3 矩阵，判定空间拓扑关系的方法。","q":"请结合实际场景说明：九交模型DE-9IM 的核心边界与落地判据是什么？","ev":"ST_Relate 输出 212FF1FF2 / 九交矩阵表","pts":["3×3 交集矩阵","9位关系编码","关系可计算"],"pre":[29],"next":[],"tx":310,"ty":-615.3333333333334,"x3":232.50000000000006,"z3":-402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"综合"},{"idx":50,"id":"er_model","t":"ER实体-联系模型","g":1,"tier":3,"parent":8,"stage":"应用","ch":"L4 · concept","def":"用实体、属性、联系三要素描述现实世界概念模型的图形化方法（Entity-Relationship）。","q":"请结合实际场景说明：ER实体-联系模型 的核心边界与落地判据是什么？","ev":"校园-学生 ER 图 / 多对多选课联系","pts":["实体属性联系","ER 图三图形","联系基数"],"pre":[8],"next":[],"tx":-310,"ty":-589.3333333333334,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":51,"id":"vector_data_model_detail","t":"矢量数据结构原理","g":2,"tier":3,"parent":13,"stage":"理解","ch":"L4 · structure","def":"用点、线、面几何对象及坐标序列表达地物的矢量数据结构及其组织方式。","q":"请结合实际场景说明：矢量数据结构原理 的核心边界与落地判据是什么？","ev":"点( x,y ) / 面=闭合坐标环","pts":["坐标序列","简单要素vs拓扑","点线面"],"pre":[13],"next":[],"tx":-580,"ty":-563.3333333333334,"x3":-232.4999999999999,"z3":402.701812759764,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":52,"id":"raster_data_model_detail","t":"栅格数据结构原理","g":2,"tier":3,"parent":12,"stage":"理解","ch":"L4 · structure","def":"将空间划分为规则网格单元（像元），每个像元赋属性值的数据结构。","q":"请结合实际场景说明：栅格数据结构原理 的核心边界与落地判据是什么？","ev":"DEM 高程栅格 / 卫星影像像元","pts":["规则网格","像元分辨率","连续场表达"],"pre":[12],"next":[71],"tx":-220,"ty":-537.3333333333334,"x3":-232.4999999999999,"z3":402.701812759764,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":53,"id":"schema_design","t":"数据库模式设计","g":3,"tier":3,"parent":62,"stage":"综合","ch":"L4 · concept","def":"把概念模型转化为数据库表结构、字段、约束与关系的完整模式定义。","q":"请结合实际场景说明：数据库模式设计 的核心边界与落地判据是什么？","ev":"表结构 DDL / 主键外键设计","pts":["表结构设计","主外键约束","范式级别"],"pre":[62],"next":[],"tx":-60.0,"ty":-511.33333333333337,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"综合"},{"idx":54,"id":"index_optimization","t":"索引与查询优化","g":4,"tier":3,"parent":78,"stage":"综合","ch":"L4 · structure","def":"通过空间索引（GiST/SP-GiST）与查询计划优化提升空间查询性能的机制。","q":"请结合实际场景说明：索引与查询优化 的核心边界与落地判据是什么？","ev":"CREATE INDEX USING GIST / EXPLAIN ANALYZE","pts":["过滤-精炼","GiST 索引","查询计划"],"pre":[78],"next":[],"tx":180.0,"ty":-485.33333333333337,"x3":-232.5000000000002,"z3":-402.70181275976387,"y3":195.0,"paths":["full"],"stageFull":"综合"},{"idx":55,"id":"topology_predicates","t":"空间关系谓词","g":5,"tier":3,"parent":29,"stage":"应用","ch":"L4 · structure","def":"ST_Contains、ST_Intersects、ST_Overlaps、ST_Touches、ST_Disjoint 等判断几何关系的函数集合。","q":"请结合实际场景说明：空间关系谓词 的核心边界与落地判据是什么？","ev":"ST_Intersects(a,b) / ST_Contains 与 ST_Within","pts":["八大谓词","互逆关系","谓词选用"],"pre":[29],"next":[],"tx":310,"ty":-459.33333333333337,"x3":232.50000000000006,"z3":-402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":56,"id":"spatial_join","t":"空间连接","g":5,"tier":3,"parent":27,"stage":"应用","ch":"L4 · structure","def":"按空间关系（相交/包含/最近）把两个要素集的属性合并的查询操作。","q":"请结合实际场景说明：空间连接 的核心边界与落地判据是什么？","ev":"POI 落入哪个区 / 最近设施匹配","pts":["按空间关系合并","过滤精炼","属性传递"],"pre":[27],"next":[],"tx":400,"ty":-433.33333333333337,"x3":232.50000000000006,"z3":-402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":57,"id":"db_design_case","t":"建库案例：校园GeoDatabase","g":5,"tier":3,"parent":41,"stage":"综合","ch":"L5 · structure","def":"贯穿全课的案例：从需求到落库完整设计嘉应学院校园 GeoDatabase 并建库。","q":"请结合实际场景说明：建库案例：校园GeoDatabase 的核心边界与落地判据是什么？","ev":"校园建筑/道路/绿地建库 / 设计口径卡","pts":["五阶段落地","口径卡","血缘追溯"],"pre":[41],"next":[],"tx":-150.0,"ty":-407.33333333333337,"x3":232.50000000000006,"z3":-402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"综合"},{"idx":58,"id":"spatial_ref_sys","t":"空间参考系(SRID)","g":1,"tier":3,"parent":38,"stage":"应用","ch":"L4 · concept","def":"空间数据库用 SRID/EPSG 编码标识几何列的坐标系，保证空间运算在同一参考系下进行。","q":"请结合实际场景说明：空间参考系(SRID) 的核心边界与落地判据是什么？","ev":"SRID=4326 经纬度 / ST_Transform(geom,3857)","pts":["SRID 编码","spatial_ref_sys 表","同参考系运算"],"pre":[38],"next":[],"tx":-220,"ty":-381.33333333333337,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":59,"id":"feature_class","t":"要素类与要素数据集","g":2,"tier":3,"parent":18,"stage":"应用","ch":"L4 · structure","def":"Geodatabase 中存储同类空间要素的容器（Feature Class），要素数据集是共享空间参考的要素类集合。","q":"请结合实际场景说明：要素类与要素数据集 的核心边界与落地判据是什么？","ev":"道路要素类 / 同一坐标系要素数据集","pts":["要素类","要素数据集","共享空间参考"],"pre":[18],"next":[],"tx":130,"ty":-355.33333333333337,"x3":-232.4999999999999,"z3":402.701812759764,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":60,"id":"geodatabase_architecture","t":"Geodatabase体系结构","g":3,"tier":3,"parent":18,"stage":"理解","ch":"L4 · concept","def":"Esri 地理数据库的存储架构：Personal/File/ArcSDE Geodatabase 三种形态及其适用规模。","q":"请结合实际场景说明：Geodatabase体系结构 的核心边界与落地判据是什么？","ev":"File GDB 单机 / ArcSDE 企业级并发","pts":["Personal/File/ArcSDE","并发能力","规模选型"],"pre":[18],"next":[],"tx":310,"ty":-329.33333333333337,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":61,"id":"geojson_format","t":"GeoJSON数据格式","g":3,"tier":3,"parent":20,"stage":"应用","ch":"L4 · concept","def":"基于 JSON 的轻量级地理空间数据交换格式，支持点线面及要素集合。","q":"请结合实际场景说明：GeoJSON数据格式 的核心边界与落地判据是什么？","ev":"FeatureCollection / Web 地图数据源","pts":["JSON 交换格式","多端消费","AI 推断输入"],"pre":[20],"next":[],"tx":130,"ty":-303.33333333333337,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":62,"id":"conceptual_design","t":"概念设计(地物分类)","g":3,"tier":3,"parent":76,"stage":"应用","ch":"L4 · concept","def":"把业务需求抽象为地物分类、属性、关系的概念模型（实体穷举）。","q":"请结合实际场景说明：概念设计(地物分类) 的核心边界与落地判据是什么？","ev":"地物分类表 / ER 概念图","pts":["实体穷举","地物分类","属性关系"],"pre":[76],"next":[53,77],"tx":120.0,"ty":-277.33333333333337,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":63,"id":"buffer_analysis","t":"缓冲区分析","g":5,"tier":3,"parent":30,"stage":"应用","ch":"L4 · structure","def":"以点线面要素为中心按给定距离生成邻域多边形，用于影响范围分析。","q":"请结合实际场景说明：缓冲区分析 的核心边界与落地判据是什么？","ev":"学校500m服务区 / 道路两侧100m噪声带","pts":["邻域生成","距离参数","融合处理"],"pre":[30],"next":[],"tx":130,"ty":-251.33333333333337,"x3":232.50000000000006,"z3":-402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":64,"id":"overlay_analysis","t":"叠加分析","g":5,"tier":3,"parent":30,"stage":"应用","ch":"L4 · structure","def":"对两个或多个图层执行交、并、差、对称差等几何运算生成新要素。","q":"请结合实际场景说明：叠加分析 的核心边界与落地判据是什么？","ev":"土地利用∩规划区 / ST_Union  dissolved","pts":["交并差运算","属性合并","拓扑 Correctness"],"pre":[30],"next":[],"tx":310,"ty":-225.33333333333337,"x3":232.50000000000006,"z3":-402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":65,"id":"sp_query_optimization","t":"空间查询优化","g":5,"tier":3,"parent":28,"stage":"综合","ch":"L5 · structure","def":"通过索引、过滤-精炼、查询改写、分区等手段提升空间查询性能的策略。","q":"请结合实际场景说明：空间查询优化 的核心边界与落地判据是什么？","ev":"先 MBR 后精算 / 避免在 geom 上包函数","pts":["过滤精炼","索引利用","查询改写"],"pre":[28],"next":[],"tx":130,"ty":-199.33333333333337,"x3":232.50000000000006,"z3":-402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"综合"},{"idx":66,"id":"object_model","t":"对象模型","g":1,"tier":3,"parent":8,"stage":"理解","ch":"L4 · entity","def":"强调地理对象与现象的离散性，适合有明确边界与独立实体的建模。","q":"请结合实际场景说明：对象模型 的核心边界与落地判据是什么？","ev":"森林分块（对象） / 地块边界","pts":["离散性","宜用矢量"],"pre":[8],"next":[],"tx":-310,"ty":-173.33333333333337,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":67,"id":"field_model","t":"场模型","g":1,"tier":3,"parent":8,"stage":"理解","ch":"L4 · entity","def":"强调地理对象与现象的连续性，适合具有连续空间变化趋势的现象。","q":"请结合实际场景说明：场模型 的核心边界与落地判据是什么？","ev":"海拔场 / 温度场","pts":["连续性","宜用栅格"],"pre":[8],"next":[],"tx":-490,"ty":-147.33333333333337,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full","gis32"],"stageFull":"理解"},{"idx":68,"id":"normalization","t":"关系规范化与范式","g":1,"tier":3,"parent":46,"stage":"应用","ch":"L5 · concept","def":"按函数依赖消除冗余与异常的 table 设计准则，含 1NF/2NF/3NF/BCNF。","q":"请结合实际场景说明：关系规范化与范式 的核心边界与落地判据是什么？","ev":"3NF 消除传递依赖 / 拆分为学生表+学院表","pts":["函数依赖","1NF-3NF","消除异常"],"pre":[46],"next":[],"tx":-40,"ty":-121.33333333333337,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":69,"id":"topology_model_detail","t":"拓扑数据模型","g":1,"tier":3,"parent":8,"stage":"理解","ch":"L4 · concept","def":"用点、线、面及其邻接/关联/包含关系显式表达空间结构的模型。","q":"请结合实际场景说明：拓扑数据模型 的核心边界与落地判据是什么？","ev":"相邻面共享弧段 / Coverage 拓扑","pts":["显式空间关系","共享边界","Coverage"],"pre":[8],"next":[],"tx":-490,"ty":-95.33333333333337,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":70,"id":"three_d_model","t":"三维空间数据模型","g":1,"tier":3,"parent":8,"stage":"应用","ch":"L4 · concept","def":"表达三维地物（建筑、地形、地下体）的体元/边界表示模型，如 3D CityGML、BIM+GIS 融合。","q":"请结合实际场景说明：三维空间数据模型 的核心边界与落地判据是什么？","ev":"CityGML LOD1-4 / 建筑 B-rep 模型","pts":["体元/边界表示","3D CityGML","BIM+GIS"],"pre":[8],"next":[],"tx":-310,"ty":-69.33333333333337,"x3":232.50000000000006,"z3":402.7018127597639,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":71,"id":"raster_encoding_detail","t":"栅格编码与压缩","g":2,"tier":3,"parent":52,"stage":"应用","ch":"L5 · structure","def":"栅格数据的存储编码方式：直接编码、行程编码(RLE)、四叉树编码、波lets/分块压缩等。","q":"请结合实际场景说明：栅格编码与压缩 的核心边界与落地判据是什么？","ev":"RLE 行程编码 / 四叉树区域分割","pts":["RLE","四叉树","分块压缩"],"pre":[52],"next":[],"tx":-310,"ty":-43.333333333333364,"x3":-232.4999999999999,"z3":402.701812759764,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":72,"id":"geometry_type","t":"OGC几何类型体系","g":2,"tier":3,"parent":13,"stage":"理解","ch":"L4 · structure","def":"OGC 简单要素规范定义的几何类型层次：Geometry→Point/LineString/Polygon 及其 Multi 与 GeometryCollection。","q":"请结合实际场景说明：OGC几何类型体系 的核心边界与落地判据是什么？","ev":"POINT(116 39) / MULTIPOLYGON","pts":["OGC 类型树","Multi 几何","GeometryCollection"],"pre":[13],"next":[],"tx":-400,"ty":-17.333333333333364,"x3":-232.4999999999999,"z3":402.701812759764,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":73,"id":"spatial_data_storage_format","t":"空间数据存储格式对比","g":2,"tier":3,"parent":17,"stage":"理解","ch":"L4 · structure","def":"文件型（Shapefile/GeoJSON）、地理数据库型（Geodatabase/PostGIS）、云服务型三类存储格式的能力对比。","q":"请结合实际场景说明：空间数据存储格式对比 的核心边界与落地判据是什么？","ev":"Shapefile 无拓扑 / PostGIS 支持事务","pts":["文件型","数据库型","格式选型"],"pre":[17],"next":[],"tx":310,"ty":8.666666666666636,"x3":-232.4999999999999,"z3":402.701812759764,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":74,"id":"object_relational_db","t":"对象关系型数据库","g":3,"tier":3,"parent":39,"stage":"理解","ch":"L4 · concept","def":"在关系数据库基础上扩展对象类型、用户自定义函数与几何类型的数据库（如 PostGIS）。","q":"请结合实际场景说明：对象关系型数据库 的核心边界与落地判据是什么？","ev":"PostgreSQL + PostGIS / 自定义 geometry 类型","pts":["关系+对象","用户自定义类型","PostGIS"],"pre":[39],"next":[],"tx":400,"ty":34.666666666666636,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"理解"},{"idx":75,"id":"data_contract","t":"数据契约与字段设计","g":3,"tier":3,"parent":40,"stage":"综合","ch":"L4 · concept","def":"导入前明确字段名、类型、坐标系、编码的约定，保证数据在环节间一致可用。","q":"请结合实际场景说明：数据契约与字段设计 的核心边界与落地判据是什么？","ev":"字段清单冻结 / 坐标系声明","pts":["字段契约","类型一致","变更影响"],"pre":[40],"next":[],"tx":310,"ty":60.666666666666636,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"综合"},{"idx":76,"id":"requirement_analysis","t":"需求与业务对象识别","g":3,"tier":3,"parent":41,"stage":"应用","ch":"L4 · concept","def":"建库第一步：明确要解决的问题、涉及的业务对象、数据范围与用户。","q":"请结合实际场景说明：需求与业务对象识别 的核心边界与落地判据是什么？","ev":"校园设施管理需求 / 业务对象清单","pts":["需求四要素","业务对象","数据范围"],"pre":[41],"next":[62],"tx":30.0,"ty":86.66666666666663,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":77,"id":"logical_selection","t":"逻辑模型选型","g":3,"tier":3,"parent":62,"stage":"应用","ch":"L4 · concept","def":"为概念模型选择矢量/栅格/网络等逻辑表达方式及数据库产品。","q":"请结合实际场景说明：逻辑模型选型 的核心边界与落地判据是什么？","ev":"建筑→面矢量 / 高程→DEM 栅格","pts":["矢量栅格选型","产品选型","需求匹配"],"pre":[62],"next":[78],"tx":30.0,"ty":112.66666666666663,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":78,"id":"physical_design","t":"物理设计与坐标系","g":3,"tier":3,"parent":77,"stage":"应用","ch":"L4 · concept","def":"确定表结构、字段类型、坐标系、存储参数与索引策略的物理实现设计。","q":"请结合实际场景说明：物理设计与坐标系 的核心边界与落地判据是什么？","ev":"SRID 声明 / geometry 字段设计","pts":["表结构","坐标系确定","存储参数"],"pre":[77],"next":[54],"tx":120.0,"ty":138.66666666666663,"x3":-465.0,"z3":5.694607616035192e-14,"y3":195.0,"paths":["full"],"stageFull":"应用"},{"idx":79,"id":"rtree_index","t":"R树索引","g":4,"tier":3,"parent":44,"stage":"应用","ch":"L4 · structure","def":"用最小外接矩形（MBR）层层组织空间对象的平衡树索引，支持范围与相交查询。","q":"请结合实际场景说明：R树索引 的核心边界与落地判据是什么？","ev":"GiST 基于 R树 / MBR 层级聚合","pts":["MBR 层级","自顶向下剪枝","GiST 实现"],"pre":[44],"next":[],"tx":-400,"ty":164.66666666666663,"x3":-232.5000000000002,"z3":-402.70181275976387,"y3":195.0,"paths":["full"],"stageFull":"应用"}],"crossLinks":[{"a":0,"b":5,"type":"flow","desc":"空间数据库 → 空间数据模型（contains）"},{"a":0,"b":11,"type":"flow","desc":"空间数据库 → 空间数据结构（contains）"},{"a":0,"b":16,"type":"flow","desc":"空间数据库 → 空间数据组织与数据库（contains）"},{"a":0,"b":21,"type":"flow","desc":"空间数据库 → 空间数据库引擎与实现（contains）"},{"a":0,"b":27,"type":"flow","desc":"空间数据库 → 空间查询与分析（contains）"},{"a":2,"b":5,"type":"flow","desc":"课程定位 → 空间数据模型（depends）"},{"a":4,"b":5,"type":"flow","desc":"讲义《GIS应用中的数据库基础》 → 空间数据模型（analogy）"},{"a":5,"b":0,"type":"flow","desc":"空间数据模型 → 空间数据库（depends）"},{"a":66,"b":13,"type":"flow","desc":"对象模型 → 矢量结构（constrains）"},{"a":67,"b":12,"type":"flow","desc":"场模型 → 栅格结构（constrains）"},{"a":9,"b":11,"type":"flow","desc":"逻辑模型 → 空间数据结构（constrains）"},{"a":10,"b":16,"type":"flow","desc":"物理模型 → 空间数据组织与数据库（constrains）"},{"a":11,"b":5,"type":"flow","desc":"空间数据结构 → 空间数据模型（depends）"},{"a":14,"b":26,"type":"flow","desc":"Shapefile 格式 → Personal/File Geodatabase（analogy）"},{"a":15,"b":67,"type":"flow","desc":"DEM 数字高程模型 → 场模型（analogy）"},{"a":16,"b":5,"type":"flow","desc":"空间数据组织与数据库 → 空间数据模型（depends）"},{"a":16,"b":10,"type":"flow","desc":"空间数据组织与数据库 → 物理模型（depends）"},{"a":18,"b":21,"type":"flow","desc":"Geodatabase 空间数据库 → 空间数据库引擎与实现（constrains）"},{"a":20,"b":21,"type":"flow","desc":"OGC 服务 → 空间数据库引擎与实现（analogy）"},{"a":21,"b":16,"type":"flow","desc":"空间数据库引擎与实现 → 空间数据组织与数据库（depends）"},{"a":21,"b":18,"type":"flow","desc":"空间数据库引擎与实现 → Geodatabase 空间数据库（depends）"},{"a":22,"b":28,"type":"flow","desc":"关系数据库与 SQL → 空间查询（constrains）"},{"a":23,"b":18,"type":"flow","desc":"空间数据引擎概念 → Geodatabase 空间数据库（depends）"},{"a":26,"b":14,"type":"flow","desc":"Personal/File Geodatabase → Shapefile 格式（analogy）"}]}</script>
+<script>
+(function(){
+  "use strict";
+  const DATA = JSON.parse(document.getElementById("tree-data").textContent);
+  const GROUPS = DATA.groups;
+  const NODES = DATA.nodes;
+  const CROSS = DATA.crossLinks;
+  const TOTAL = NODES.length;
+
+  const STORAGE_LIT = "iron_triangle_v3_lit_ids";
+  const STORAGE_EV = "iron_triangle_v3_ev_checks";
+  const STORAGE_THEME = "iron_triangle_v3_theme";
+
+  // Safe localStorage wrapper
+  function lsGet(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch(e) { return fallback; }
+  }
+  function lsSet(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+  }
+
+  // State
+  let theme = lsGet(STORAGE_THEME, "dark");
+  if (theme !== "light" && theme !== "dark") theme = "dark";
+  let viewMode = "tree"; // 'tree' | '3d' | 'matrix'
+  const activeGroups = new Set([0, 1, 2, 3]);
+  let stageFilter = "all";
+  let litFilter = "all";
+  let pathFilter = null; // null | 'full' | 'gis32' | 'fast'
+  let searchKw = "";
+  let showCross = true;
+  let showLabels = true;
+
+  let litSet = new Set(lsGet(STORAGE_LIT, []));
+  let evChecks = lsGet(STORAGE_EV, {}); // { nodeId: [bool, ...] }
+
+  let selected = -1;
+  let hovered = -1;
+  const historyStack = [];
+  const ripples = []; // { idx, t0, color }
+
+  // Camera state for 2D Tree
+  let camX = 0, camY = 15, camZoom = 0.86;
+  let targetCamX = null, targetCamY = null, targetCamZoom = null;
+
+  // Camera state for 3D Constellation
+  let rotY = 0.45, tilt = -0.22, zoom3d = 1.0, autoSpin = 0.00022;
+
+  // Canvas setup
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  let VW = 0, VH = 0, DPR = 1;
+  const P = new Float32Array(TOTAL * 3); // sx, sy, scale/depth
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const r = cv.parentElement.getBoundingClientRect();
+    VW = r.width; VH = r.height;
+    cv.width = VW * DPR; cv.height = VH * DPR;
+  }
+
+  // Helpers
+  function gColor(g) { return theme === "dark" ? GROUPS[g].dark : GROUPS[g].light; }
+  function hexToRgb(hex) {
+    const v = parseInt(hex.slice(1), 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+  function isLit(idx) { return litSet.has(NODES[idx].id); }
+  function isReady(idx) {
+    if (isLit(idx)) return false;
+    const pre = NODES[idx].pre;
+    return pre.length === 0 || pre.every(p => isLit(p));
+  }
+  function nodeMatchesFilters(n) {
+    if (!activeGroups.has(n.g)) return false;
+    if (stageFilter !== "all" && n.stage !== stageFilter) return false;
+    if (litFilter === "lit" && !isLit(n.idx)) return false;
+    if (litFilter === "ready" && !isReady(n.idx)) return false;
+    if (litFilter === "unlit" && isLit(n.idx)) return false;
+    if (pathFilter && !n.paths.includes(pathFilter)) return false;
+    return true;
+  }
+  function nodeMatchesSearch(n, kw) {
+    if (!kw) return true;
+    const q = kw.toLowerCase();
+    return n.t.toLowerCase().includes(q) ||
+           n.ch.toLowerCase().includes(q) ||
+           n.def.toLowerCase().includes(q) ||
+           n.q.toLowerCase().includes(q) ||
+           n.ev.some(e => e.toLowerCase().includes(q));
+  }
+
+  function getLineage(idx) {
+    const preSet = new Set([idx]);
+    const q = [idx];
+    while (q.length) {
+      const u = q.shift();
+      for (const p of NODES[u].pre) {
+        if (!preSet.has(p)) { preSet.add(p); q.push(p); }
+      }
+    }
+    const nextSet = new Set();
+    for (const nx of NODES[idx].next) nextSet.add(nx);
+    return { preSet, nextSet };
+  }
+
+  // Toast
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("on"), 2400);
+  }
+
+  // Theme
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.getElementById("themeBtn").textContent = theme === "dark" ? "☀️ 明亮" : "🌙 暗黑";
+    lsSet(STORAGE_THEME, theme);
+    renderDomainList();
+    if (selected >= 0) renderInspector(selected);
+    if (viewMode === "matrix") renderMatrix();
+  }
+
+  // Progress & Rank
+  function getRank(pct) {
+    if (pct >= 95) return "空间数据库通关者";
+    if (pct >= 70) return "数据库应用工程师";
+    if (pct >= 42) return "大模型本体建模师";
+    if (pct >= 18) return "AI 规格指挥官";
+    return "空间数据库探索者";
+  }
+
+  function updateProgressUI() {
+    const cnt = litSet.size;
+    const pct = Math.round((cnt / TOTAL) * 100);
+    document.getElementById("progNum").textContent = `${cnt} / ${TOTAL} 已点亮`;
+    document.getElementById("progRank").textContent = getRank(pct);
+    const circ = 69.1;
+    document.getElementById("ringArc").style.strokeDashoffset = (circ * (1 - cnt / TOTAL)).toFixed(1);
+    renderDomainList();
+    renderNextRecommendations();
+    if (viewMode === "matrix") renderMatrix();
+  }
+
+  function toggleLightNode(idx, forceState) {
+    const n = NODES[idx];
+    const willLight = (typeof forceState === "boolean") ? forceState : !litSet.has(n.id);
+    if (willLight) {
+      litSet.add(n.id);
+      ripples.push({ idx, t0: performance.now(), color: gColor(n.g) });
+      // Auto-check all evidence items
+      evChecks[n.id] = n.ev.map(() => true);
+      showToast(`✨ 已点亮「${n.t}」`);
+    } else {
+      litSet.delete(n.id);
+      evChecks[n.id] = n.ev.map(() => false);
+      showToast(`已取消点亮「${n.t}」`);
+    }
+    lsSet(STORAGE_LIT, [...litSet]);
+    lsSet(STORAGE_EV, evChecks);
+    updateProgressUI();
+    if (selected === idx) renderInspector(idx);
+  }
+
+  function lightPrereqChain(idx) {
+    const { preSet } = getLineage(idx);
+    let added = 0;
+    preSet.forEach(i => {
+      if (!litSet.has(NODES[i].id)) {
+        litSet.add(NODES[i].id);
+        evChecks[NODES[i].id] = NODES[i].ev.map(() => true);
+        ripples.push({ idx: i, t0: performance.now() + added * 60, color: gColor(NODES[i].g) });
+        added++;
+      }
+    });
+    lsSet(STORAGE_LIT, [...litSet]);
+    lsSet(STORAGE_EV, evChecks);
+    updateProgressUI();
+    renderInspector(idx);
+    showToast(`🌟 已一键点亮前置链（新增 ${added} 颗节点）`);
+  }
+
+  // Projection
+  function projectNodes() {
+    const sbOpen = !document.getElementById("sidebar").classList.contains("collapsed");
+    const insOpen = document.getElementById("inspector").classList.contains("on");
+    const leftPad = (sbOpen && VW > 900) ? 140 : 0;
+    const rightPad = (insOpen && VW > 900) ? -170 : 0;
+    const cx = VW * 0.5 + (leftPad + rightPad) * 0.5;
+    const cy = VH * 0.52;
+
+    if (viewMode === "tree") {
+      const baseScale = Math.min((VW - 120) / 1480, (VH - 100) / 960);
+      const sc = baseScale * camZoom;
+      for (let i = 0; i < TOTAL; i++) {
+        const n = NODES[i];
+        P[i * 3] = cx + (n.tx + camX) * sc;
+        P[i * 3 + 1] = cy + (n.ty + camY) * sc;
+        P[i * 3 + 2] = sc;
+      }
+    } else {
+      const cyr = Math.cos(rotY), syr = Math.sin(rotY);
+      const ctr = Math.cos(tilt), str = Math.sin(tilt);
+      const sc = Math.min(VW / 1150, VH / 980) * zoom3d;
+      const FOV = 1200;
+      for (let i = 0; i < TOTAL; i++) {
+        const n = NODES[i];
+        const x1 = n.x3 * cyr + n.z3 * syr;
+        const z1 = -n.x3 * syr + n.z3 * cyr;
+        const y1 = n.y3;
+        const y2 = y1 * ctr - z1 * str;
+        const z2 = y1 * str + z1 * ctr;
+        const pf = FOV / (FOV + z2 * sc * 1.45);
+        P[i * 3] = cx + x1 * sc * pf;
+        P[i * 3 + 1] = cy - y2 * sc * pf;
+        P[i * 3 + 2] = pf;
+      }
+    }
+  }
+
+  function nodeRadius(i) {
+    const t = NODES[i].tier;
+    const base = t === 0 ? 18 : t === 1 ? 13.5 : t === 2 ? 9.5 : 6.8;
+    const sc = viewMode === "tree" ? Math.max(0.75, Math.min(1.5, camZoom)) : Math.max(0.65, P[i * 3 + 2] * zoom3d);
+    return base * sc;
+  }
+
+  // Canvas Drawing
+  function drawScene(now) {
+    if (viewMode === "matrix") return;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, VW, VH);
+
+    // Subtle botanical/architectural grid in tree mode
+    if (viewMode === "tree") {
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--canvas-grid");
+      ctx.lineWidth = 1;
+      const step = 48 * Math.max(0.6, Math.min(1.4, camZoom));
+      const ox = (VW * 0.5) % step, oy = (VH * 0.5) % step;
+      ctx.beginPath();
+      for (let x = ox; x < VW; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, VH); }
+      for (let y = oy; y < VH; y += step) { ctx.moveTo(0, y); ctx.lineTo(VW, y); }
+      ctx.stroke();
+    }
+
+    projectNodes();
+    const lin = selected >= 0 ? getLineage(selected) : null;
+    const pulse = (now * 0.0012) % 1;
+
+    // 1. Draw Prerequisite Branches (Organic Bezier in Tree mode, straight in 3D)
+    for (let i = 0; i < TOTAL; i++) {
+      const n = NODES[i];
+      const matchI = nodeMatchesFilters(n);
+      for (const p of n.pre) {
+        const np = NODES[p];
+        const matchP = nodeMatchesFilters(np);
+        if (!matchI && !matchP) continue;
+
+        const bothLit = isLit(i) && isLit(p);
+        const onLin = lin && lin.preSet.has(i) && lin.preSet.has(p);
+        const isDirectNext = lin && p === selected && lin.nextSet.has(i);
+        const activeEdge = onLin || isDirectNext;
+
+        let alpha = 0.22;
+        let lw = (n.tier <= 2) ? 2.1 : 1.3;
+        if (lin) {
+          alpha = activeEdge ? 0.92 : 0.06;
+          if (activeEdge) lw += 1.0;
+        } else if (bothLit) {
+          alpha = 0.85;
+          lw += 0.9;
+        } else if (!matchI || !matchP) {
+          alpha = 0.08;
+        }
+
+        const [r, g, b] = hexToRgb(bothLit ? (theme === "dark" ? "#fbbf24" : "#d97706") : gColor(n.g));
+        ctx.strokeStyle = `rgba(${r},${g},${b},${alpha})`;
+        ctx.lineWidth = lw;
+
+        const x0 = P[p * 3], y0 = P[p * 3 + 1];
+        const x1 = P[i * 3], y1 = P[i * 3 + 1];
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        if (viewMode === "tree") {
+          const midY = (y0 + y1) * 0.5;
+          ctx.bezierCurveTo(x0, midY, x1, midY, x1, y1);
+        } else {
+          ctx.lineTo(x1, y1);
+        }
+        ctx.stroke();
+
+        // Flowing energy spark on lit or selected-lineage edges
+        if ((bothLit || activeEdge) && alpha > 0.5) {
+          const t = (pulse + (i * 0.13) % 1) % 1;
+          let sx, sy;
+          if (viewMode === "tree") {
+            const mt = 1 - t;
+            const midY = (y0 + y1) * 0.5;
+            sx = mt*mt*mt*x0 + 3*mt*mt*t*x0 + 3*mt*t*t*x1 + t*t*t*x1;
+            sy = mt*mt*mt*y0 + 3*mt*mt*t*midY + 3*mt*t*t*midY + t*t*t*y1;
+          } else {
+            sx = x0 + (x1 - x0) * t;
+            sy = y0 + (y1 - y0) * t;
+          }
+          ctx.fillStyle = bothLit ? (theme === "dark" ? "#fde68a" : "#f59e0b") : gColor(n.g);
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // 2. Draw Cross-Course Closed-Loop Arcs
+    if (showCross) {
+      const cCol = {
+        flow: theme === "dark" ? "#38bdf8" : "#0284c7",
+        evolve: theme === "dark" ? "#fbbf24" : "#d97706",
+        constrain: theme === "dark" ? "#f87171" : "#dc2626",
+        mirror: theme === "dark" ? "#c084fc" : "#7c3aed",
+      };
+      for (const cl of CROSS) {
+        if (!nodeMatchesFilters(NODES[cl.a]) || !nodeMatchesFilters(NODES[cl.b])) continue;
+        const focusCross = selected >= 0 && (cl.a === selected || cl.b === selected);
+        if (selected >= 0 && !focusCross) continue;
+
+        const x0 = P[cl.a * 3], y0 = P[cl.a * 3 + 1];
+        const x1 = P[cl.b * 3], y1 = P[cl.b * 3 + 1];
+        const [r, g, b] = hexToRgb(cCol[cl.type]);
+        ctx.strokeStyle = `rgba(${r},${g},${b},${focusCross ? 0.85 : 0.24})`;
+        ctx.lineWidth = focusCross ? 2.0 : 1.1;
+        ctx.setLineDash([5, 5]);
+        ctx.lineDashOffset = -(now * 0.015);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        const mx = (x0 + x1) * 0.5;
+        const my = (y0 + y1) * 0.5 - (viewMode === "tree" ? 36 : 18);
+        ctx.quadraticCurveTo(mx, my, x1, y1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // 3. Draw Light-Up Ripples
+    for (let k = ripples.length - 1; k >= 0; k--) {
+      const rp = ripples[k];
+      const age = (now - rp.t0) / 900;
+      if (age < 0) continue;
+      if (age >= 1) { ripples.splice(k, 1); continue; }
+      const sx = P[rp.idx * 3], sy = P[rp.idx * 3 + 1];
+      const rad = nodeRadius(rp.idx) + age * 46;
+      const [r, g, b] = hexToRgb(rp.color);
+      ctx.strokeStyle = `rgba(${r},${g},${b},${(1 - age) * 0.85})`;
+      ctx.lineWidth = 2.5 * (1 - age);
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 4. Draw Nodes (sorted back-to-front in 3D)
+    const order = NODES.map((_, i) => i);
+    if (viewMode === "3d") order.sort((a, b) => P[a * 3 + 2] - P[b * 3 + 2]);
+
+    for (const i of order) {
+      const n = NODES[i];
+      const matched = nodeMatchesFilters(n);
+      const sx = P[i * 3], sy = P[i * 3 + 1];
+      const lit = isLit(i);
+      const ready = isReady(i);
+      const isFocus = (i === selected || i === hovered);
+      const inLin = !lin || lin.preSet.has(i) || lin.nextSet.has(i);
+
+      let alpha = matched ? (inLin ? 1.0 : 0.16) : 0.08;
+      if (isFocus) alpha = 1.0;
+
+      const rad = nodeRadius(i) * (isFocus ? 1.24 : 1.0);
+      const col = gColor(n.g);
+      const [r, g, b] = hexToRgb(col);
+
+      // Luminous halo for lit or focused nodes
+      if ((lit || isFocus) && alpha > 0.3) {
+        const grd = ctx.createRadialGradient(sx, sy, rad * 0.3, sx, sy, rad * 2.5);
+        const hCol = lit ? (theme === "dark" ? "251,191,36" : "245,158,11") : `${r},${g},${b}`;
+        grd.addColorStop(0, `rgba(${hCol},${lit ? 0.55 : 0.38})`);
+        grd.addColorStop(1, `rgba(${hCol},0)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ready-to-light pulsing dashed ring
+      if (ready && matched && inLin && !isFocus) {
+        const pr = rad + 4 + Math.sin(now * 0.005 + i) * 1.8;
+        ctx.strokeStyle = theme === "dark" ? "rgba(251,191,36,0.55)" : "rgba(217,119,6,0.55)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(sx, sy, pr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Node body
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      if (lit) {
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = theme === "dark" ? "#fef3c7" : "#ffffff";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        // Inner starlight core
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = theme === "dark"
+          ? `rgba(${r},${g},${b},${alpha * 0.32})`
+          : `rgba(${r},${g},${b},${alpha * 0.18})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${r},${g},${b},${alpha * 0.9})`;
+        ctx.lineWidth = n.tier <= 1 ? 2.2 : 1.6;
+        ctx.stroke();
+      }
+
+      if (isFocus) {
+        ctx.strokeStyle = theme === "dark" ? "#ffffff" : "#0f172a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad + 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 5. Smart Crisp Labels
+    if (showLabels) {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const labelOrder = [...order].sort((a, b) => {
+        const fa = (a === selected || a === hovered) ? -10 : NODES[a].tier;
+        const fb = (b === selected || b === hovered) ? -10 : NODES[b].tier;
+        return fa - fb;
+      });
+      const placed = [];
+      const overlaps = (x, y, w, h) => placed.some(r =>
+        !(x + w + 5 < r.x || x > r.x + r.w + 5 || y + h + 3 < r.y || y > r.y + r.h + 3)
+      );
+      for (const i of labelOrder) {
+        const n = NODES[i];
+        if (!nodeMatchesFilters(n)) continue;
+        const isFocus = (i === selected || i === hovered);
+        const inLin = lin && (lin.preSet.has(i) || lin.nextSet.has(i));
+        const showLeaf = viewMode === "tree" ? (camZoom >= 1.15 || isFocus || inLin) : (zoom3d >= 1.25 || isFocus || inLin);
+        if (n.tier === 3 && !showLeaf) continue;
+        if (lin && !inLin && !isFocus && n.tier > 1) continue;
+
+        let shortLabel = n.t;
+        if (!isFocus) {
+          const maxLen = n.tier === 0 ? 16 : n.tier === 1 ? 13 : (camZoom >= 1.2 ? 12 : 7);
+          if (shortLabel.length > maxLen) {
+            shortLabel = shortLabel.slice(0, maxLen) + "…";
+          }
+        }
+        const fs = n.tier === 0 ? 13 : n.tier === 1 ? 11.5 : n.tier === 2 ? 10 : 9.5;
+        ctx.font = `${n.tier <= 1 || isFocus ? "700" : "500"} ${fs}px "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif`;
+        const tw = ctx.measureText(shortLabel).width;
+        const padX = 6, padY = 2.5, bh = fs + padY * 2;
+        const sx = P[i * 3];
+        let sy = P[i * 3 + 1] + nodeRadius(i) + 5;
+        let rx = sx - tw / 2 - padX, ry = sy - 1, rw = tw + padX * 2;
+
+        if (!isFocus && overlaps(rx, ry, rw, bh)) {
+          const altSy = P[i * 3 + 1] - nodeRadius(i) - bh - 4;
+          const altRy = altSy - 1;
+          if (!overlaps(rx, altRy, rw, bh)) {
+            sy = altSy;
+            ry = altRy;
+          } else if (n.tier >= 2) {
+            continue;
+          }
+        }
+        placed.push({ x: rx, y: ry, w: rw, h: bh });
+
+        ctx.fillStyle = theme === "dark"
+          ? (isFocus ? "rgba(15,23,42,0.96)" : "rgba(9,13,24,0.84)")
+          : (isFocus ? "rgba(255,255,255,0.98)" : "rgba(255,255,255,0.88)");
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, bh, 5);
+        ctx.fill();
+        if (isFocus || isLit(i)) {
+          ctx.strokeStyle = isLit(i) ? (theme === "dark" ? "rgba(251,191,36,0.65)" : "rgba(217,119,6,0.65)") : gColor(n.g);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.fillStyle = theme === "dark" ? "#f1f5f9" : "#0f172a";
+        ctx.fillText(shortLabel, sx, sy + 1.5);
+      }
+    }
+  }
+
+  // Pick node at pointer
+  function pickNode(mx, my) {
+    let best = -1, bd = 26 * 26;
+    for (let i = TOTAL - 1; i >= 0; i--) {
+      if (!nodeMatchesFilters(NODES[i])) continue;
+      const dx = P[i * 3] - mx, dy = P[i * 3 + 1] - my;
+      const d = dx * dx + dy * dy;
+      const hit = Math.max(14, nodeRadius(i) + 7);
+      if (d <= hit * hit && d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  // Pointer & Wheel interaction
+  let dragging = false, moved = false, lx = 0, ly = 0;
+  cv.addEventListener("pointerdown", e => {
+    try { cv.setPointerCapture(e.pointerId); } catch(err) {}
+    dragging = true; moved = false; lx = e.clientX; ly = e.clientY;
+    targetCamX = targetCamY = targetCamZoom = null;
+  });
+  cv.addEventListener("pointermove", e => {
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (dragging) {
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      if (viewMode === "tree") {
+        const baseScale = Math.min((VW - 120) / 1480, (VH - 100) / 960);
+        camX += dx / (baseScale * camZoom);
+        camY += dy / (baseScale * camZoom);
+      } else {
+        rotY += dx * 0.006;
+        tilt = Math.max(-1.0, Math.min(0.8, tilt - dy * 0.004));
+      }
+      lx = e.clientX; ly = e.clientY;
+      hideTip();
+    } else {
+      const idx = pickNode(mx, my);
+      hovered = idx;
+      cv.style.cursor = idx >= 0 ? "pointer" : "grab";
+      if (idx >= 0) showTip(idx, e.clientX, e.clientY);
+      else hideTip();
+    }
+  });
+  cv.addEventListener("pointerup", e => {
+    dragging = false;
+    if (!moved) {
+      const r = cv.getBoundingClientRect();
+      const idx = pickNode(e.clientX - r.left, e.clientY - r.top);
+      if (idx >= 0) selectNode(idx, true);
+      else closeInspector();
+    }
+  });
+  cv.addEventListener("pointerleave", () => { hovered = -1; hideTip(); });
+  cv.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0014);
+    if (viewMode === "tree") camZoom = Math.max(0.45, Math.min(2.6, camZoom * factor));
+    else zoom3d = Math.max(0.55, Math.min(2.5, zoom3d * factor));
+  }, { passive: false });
+
+  // Tooltip
+  const tipEl = document.getElementById("tip");
+  function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function showTip(idx, cx, cy) {
+    const n = NODES[idx];
+    const st = isLit(idx) ? "✨ 已点亮" : (isReady(idx) ? "🔓 可点亮" : "○ 未点亮");
+    tipEl.innerHTML =
+      `<div class="tt-g"><span style="width:8px;height:8px;border-radius:50%;background:${gColor(n.g)};display:inline-block;"></span>${esc(GROUPS[n.g].short)} · ${st}</div>` +
+      `<div class="tt-t">${esc(n.t)}</div>` +
+      `<div class="tt-d">${esc(n.ch)} · 点击展开详情与点亮判据</div>`;
+    tipEl.classList.add("on");
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    tipEl.style.left = (cx + 16 + w > window.innerWidth ? cx - w - 16 : cx + 16) + "px";
+    tipEl.style.top = (cy + 16 + h > window.innerHeight ? cy - h - 16 : cy + 16) + "px";
+  }
+  function hideTip() { tipEl.classList.remove("on"); }
+
+  // Select & Inspector
+  function selectNode(idx, pushHist) {
+    if (pushHist && selected >= 0 && selected !== idx) historyStack.push(selected);
+    selected = idx;
+    hideTip();
+    renderInspector(idx);
+    document.getElementById("inspector").classList.add("on");
+    document.getElementById("insBackBtn").style.display = historyStack.length ? "inline-flex" : "none";
+    if (viewMode === "tree") {
+      targetCamX = -NODES[idx].tx * 0.55;
+      targetCamY = -NODES[idx].ty * 0.55;
+      targetCamZoom = Math.max(camZoom, 1.12);
+    }
+  }
+
+  function closeInspector() {
+    selected = -1;
+    historyStack.length = 0;
+    document.getElementById("inspector").classList.remove("on");
+  }
+
+  function renderInspector(idx) {
+    const n = NODES[idx];
+    const lit = isLit(idx);
+    document.getElementById("insDot").style.background = gColor(n.g);
+    document.getElementById("insCrumb").textContent = `${GROUPS[n.g].short} · ${n.ch}`;
+    document.getElementById("insTitle").textContent = n.t;
+
+    const tags = document.getElementById("insTags");
+    tags.innerHTML =
+      `<span class="tag ${lit ? "lit" : ""}">${lit ? "✨ 已点亮" : (isReady(idx) ? "🔓 可点亮" : "○ 待前置解锁")}</span>` +
+      `<span class="tag">阶段：${esc(n.stage)}</span>` +
+      `<span class="tag">核查词：${esc(GROUPS[n.g].verify)}</span>`;
+
+    const lBtn = document.getElementById("lightupBtn");
+    lBtn.className = "lightup-btn" + (lit ? " is-lit" : "");
+    lBtn.textContent = lit ? "✓ 已点亮（点击可取消）" : "✨ 点亮此知识节点";
+
+    const unlitPre = n.pre.filter(p => !isLit(p));
+    const pw = document.getElementById("prereqWarn");
+    if (!lit && unlitPre.length > 0) {
+      pw.style.display = "flex";
+      pw.innerHTML = `<span>还有 ${unlitPre.length} 个前置节点未点亮</span><button class="mini-link" id="btnLightChain">一键点亮前置链</button>`;
+      document.getElementById("btnLightChain").addEventListener("click", () => lightPrereqChain(idx));
+    } else {
+      pw.style.display = "none";
+    }
+
+    document.getElementById("insDef").textContent = n.def;
+    document.getElementById("insQ").textContent = n.q;
+
+    // Evidence checkboxes
+    const evWrap = document.getElementById("insEv");
+    evWrap.innerHTML = "";
+    const curEv = evChecks[n.id] || n.ev.map(() => lit);
+    n.ev.forEach((txt, ei) => {
+      const lbl = document.createElement("label");
+      lbl.className = "ev-check";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!curEv[ei];
+      cb.addEventListener("change", () => {
+        const arr = evChecks[n.id] ? evChecks[n.id].slice() : n.ev.map(() => false);
+        arr[ei] = cb.checked;
+        evChecks[n.id] = arr;
+        lsSet(STORAGE_EV, evChecks);
+        if (arr.every(Boolean) && !isLit(idx)) toggleLightNode(idx, true);
+      });
+      const sp = document.createElement("span");
+      sp.textContent = txt;
+      lbl.appendChild(cb); lbl.appendChild(sp);
+      evWrap.appendChild(lbl);
+    });
+
+    // Direct Pre & Next
+    renderRelButtons(document.getElementById("insPre"), n.pre, "无前置，可直接作为起点");
+    renderRelButtons(document.getElementById("insNext"), n.next, "已达本支路顶层出口");
+
+    // Cross-course links
+    const myCross = CROSS.filter(c => c.a === idx || c.b === idx);
+    const cSec = document.getElementById("insCrossSec");
+    const cBox = document.getElementById("insCross");
+    cBox.innerHTML = "";
+    if (myCross.length) {
+      cSec.style.display = "block";
+      const tMap = { flow: "资产输送", evolve: "能力升维", constrain: "纪律约束", mirror: "同构互证" };
+      myCross.forEach(c => {
+        const other = c.a === idx ? c.b : c.a;
+        const dir = c.a === idx ? "→" : "←";
+        const m = NODES[other];
+        const b = document.createElement("button");
+        b.className = "rel-btn";
+        b.innerHTML = `<span class="rd" style="background:${gColor(m.g)}"></span><span class="rt">${dir} ${esc(m.t)}</span><span class="rb">${tMap[c.type]}</span>`;
+        b.addEventListener("click", () => selectNode(other, true));
+        cBox.appendChild(b);
+        const d = document.createElement("div");
+        d.className = "cross-desc";
+        d.textContent = c.desc;
+        cBox.appendChild(d);
+      });
+    } else {
+      cSec.style.display = "none";
+    }
+  }
+
+  function renderRelButtons(container, idxs, emptyTxt) {
+    container.innerHTML = "";
+    if (!idxs.length) {
+      container.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);padding:2px 0;">${emptyTxt}</div>`;
+      return;
+    }
+    idxs.forEach(j => {
+      const m = NODES[j];
+      const b = document.createElement("button");
+      b.className = "rel-btn";
+      b.innerHTML = `<span class="rd" style="background:${gColor(m.g)}"></span><span class="rt">${esc(m.t)}</span><span class="rb">${isLit(j) ? "✨ 已点亮" : m.stage}</span>`;
+      b.addEventListener("click", () => selectNode(j, true));
+      container.appendChild(b);
+    });
+  }
+
+  // Sidebar renders
+  function renderDomainList() {
+    const box = document.getElementById("domainList");
+    box.innerHTML = "";
+    GROUPS.forEach(g => {
+      const grpNodes = NODES.filter(n => n.g === g.id);
+      const litCnt = grpNodes.filter(n => isLit(n.idx)).length;
+      const item = document.createElement("div");
+      item.className = "domain-item" + (activeGroups.has(g.id) ? "" : " off");
+      item.innerHTML =
+        `<span class="dot" style="background:${gColor(g.id)}"></span>` +
+        `<div class="d-info"><div class="d-name">${esc(g.short)}</div><div class="d-sub">核查词：${esc(g.verify)}</div></div>` +
+        `<span class="d-prog">${litCnt}/${grpNodes.length}</span>`;
+      item.addEventListener("click", () => {
+        if (activeGroups.has(g.id)) {
+          if (activeGroups.size > 1) activeGroups.delete(g.id);
+        } else activeGroups.add(g.id);
+        renderDomainList();
+        if (viewMode === "matrix") renderMatrix();
+      });
+      box.appendChild(item);
+    });
+  }
+
+  function renderNextRecommendations() {
+    const box = document.getElementById("nextRecList");
+    box.innerHTML = "";
+    const recs = NODES.filter(n => isReady(n.idx)).slice(0, 4);
+    if (!recs.length) {
+      box.innerHTML = `<div style="font-size:11.5px;color:var(--success);padding:4px 2px;">🎉 恭喜！所有知识节点均已点亮！</div>`;
+      return;
+    }
+    recs.forEach(n => {
+      const b = document.createElement("button");
+      b.className = "res-item";
+      b.innerHTML =
+        `<span class="r-dot" style="background:${gColor(n.g)}"></span>` +
+        `<div class="r-main"><div class="r-t">${esc(n.t)}</div><div class="r-c">${esc(n.ch)}</div></div>` +
+        `<span class="r-star">🔓</span>`;
+      b.addEventListener("click", () => selectNode(n.idx, true));
+      box.appendChild(b);
+    });
+  }
+
+  function renderSearchResults() {
+    const wrap = document.getElementById("searchResultsWrap");
+    const list = document.getElementById("resList");
+    const clr = document.getElementById("searchClear");
+    clr.classList.toggle("on", searchKw.length > 0);
+    if (!searchKw) { wrap.style.display = "none"; return; }
+    const hits = NODES.filter(n => nodeMatchesSearch(n, searchKw));
+    document.getElementById("resCount").textContent = hits.length + " 项";
+    list.innerHTML = "";
+    if (!hits.length) {
+      list.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);padding:6px;">未找到匹配的知识点</div>`;
+    } else {
+      hits.slice(0, 14).forEach(n => {
+        const b = document.createElement("button");
+        b.className = "res-item";
+        b.innerHTML =
+          `<span class="r-dot" style="background:${gColor(n.g)}"></span>` +
+          `<div class="r-main"><div class="r-t">${esc(n.t)}</div><div class="r-c">${esc(n.ch)}</div></div>` +
+          `<span class="r-star">${isLit(n.idx) ? "✨" : "○"}</span>`;
+        b.addEventListener("click", () => {
+          if (viewMode === "matrix") switchView("tree");
+          selectNode(n.idx, true);
+        });
+        list.appendChild(b);
+      });
+    }
+    wrap.style.display = "block";
+    if (viewMode === "matrix") renderMatrix();
+  }
+
+  // Matrix Card View
+  function renderMatrix() {
+    const grid = document.getElementById("mxGrid");
+    const filtered = NODES.filter(n => nodeMatchesFilters(n) && nodeMatchesSearch(n, searchKw));
+    document.getElementById("mxMeta").textContent = `当前筛选匹配 ${filtered.length} / ${TOTAL} 个知识节点 · 点击卡片可展开详情并点亮`;
+    grid.innerHTML = "";
+    filtered.forEach(n => {
+      const lit = isLit(n.idx);
+      const card = document.createElement("div");
+      card.className = "mx-card" + (lit ? " lit" : "");
+      card.innerHTML =
+        `<div class="mc-top">` +
+          `<span class="mc-g" style="color:${gColor(n.g)}"><span style="width:8px;height:8px;border-radius:50%;background:${gColor(n.g)};display:inline-block;"></span>${esc(GROUPS[n.g].short)}</span>` +
+          `<span style="font-size:11px;font-weight:700;color:${lit ? "var(--gold)" : "var(--text-muted)"}">${lit ? "✨ 已点亮" : (isReady(n.idx) ? "🔓 可点亮" : "○ 未点亮")}</span>` +
+        `</div>` +
+        `<h3 class="mc-t">${esc(n.t)}</h3>` +
+        `<p class="mc-d">${esc(n.def)}</p>` +
+        `<div class="mc-ft"><span>${esc(n.ch)}</span><span>阶段：${esc(n.stage)}</span></div>`;
+      card.addEventListener("click", () => selectNode(n.idx, true));
+      grid.appendChild(card);
+    });
+  }
+
+  // View Switching
+  function switchView(mode) {
+    viewMode = mode;
+    document.getElementById("vTree").classList.toggle("on", mode === "tree");
+    document.getElementById("v3D").classList.toggle("on", mode === "3d");
+    document.getElementById("vMatrix").classList.toggle("on", mode === "matrix");
+    document.getElementById("matrixView").classList.toggle("on", mode === "matrix");
+    document.getElementById("canvasTools").style.display = mode === "matrix" ? "none" : "flex";
+    if (mode === "matrix") renderMatrix();
+  }
+
+  // Progress Modal
+  function openProgressModal() {
+    const cnt = litSet.size, pct = Math.round((cnt / TOTAL) * 100);
+    document.getElementById("modalSummary").textContent =
+      `你已点亮 ${cnt} / ${TOTAL} 颗知识节点（${pct}%），当前成长称号：「${getRank(pct)}」。点亮进度会自动保存在本地浏览器，也可随时导出 JSON 档案用于跨设备恢复或课程归档。`;
+    const bars = document.getElementById("modalBars");
+    bars.innerHTML = "";
+    GROUPS.forEach(g => {
+      const arr = NODES.filter(n => n.g === g.id);
+      const l = arr.filter(n => isLit(n.idx)).length;
+      const gp = Math.round((l / arr.length) * 100);
+      const row = document.createElement("div");
+      row.className = "m-bar-row";
+      row.innerHTML =
+        `<div class="m-bar-lbl"><span>${esc(g.name)}</span><span><b>${l}</b> / ${arr.length} (${gp}%)</span></div>` +
+        `<div class="m-bar-track"><div class="m-bar-fill" style="width:${gp}%;background:${gColor(g.id)};"></div></div>`;
+      bars.appendChild(row);
+    });
+    document.getElementById("progModal").classList.add("on");
+  }
+
+  // Wire UI Events
+  document.getElementById("vTree").addEventListener("click", () => switchView("tree"));
+  document.getElementById("v3D").addEventListener("click", () => switchView("3d"));
+  document.getElementById("vMatrix").addEventListener("click", () => switchView("matrix"));
+  document.getElementById("mxBackTreeBtn").addEventListener("click", () => switchView("tree"));
+
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    applyTheme();
+  });
+
+  document.getElementById("sbCloseBtn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.add("collapsed");
+    document.getElementById("sbOpenBtn").classList.add("show");
+    document.getElementById("matrixView").classList.add("wide");
+  });
+  document.getElementById("sbOpenBtn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.remove("collapsed");
+    document.getElementById("sbOpenBtn").classList.remove("show");
+    document.getElementById("matrixView").classList.remove("wide");
+  });
+
+  document.getElementById("searchInput").addEventListener("input", e => {
+    searchKw = e.target.value.trim();
+    renderSearchResults();
+  });
+  document.getElementById("searchClear").addEventListener("click", () => {
+    searchKw = "";
+    document.getElementById("searchInput").value = "";
+    renderSearchResults();
+  });
+
+  document.querySelectorAll("#stagePills .fpill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#stagePills .fpill").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      stageFilter = btn.dataset.stage;
+      if (viewMode === "matrix") renderMatrix();
+    });
+  });
+
+  document.querySelectorAll("#litPills .fpill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#litPills .fpill").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      litFilter = btn.dataset.lit;
+      if (viewMode === "matrix") renderMatrix();
+    });
+  });
+
+  document.querySelectorAll(".path-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = btn.dataset.path;
+      if (pathFilter === p) {
+        pathFilter = null;
+        btn.classList.remove("on");
+      } else {
+        document.querySelectorAll(".path-btn").forEach(b => b.classList.remove("on"));
+        pathFilter = p;
+        btn.classList.add("on");
+      }
+      if (viewMode === "matrix") renderMatrix();
+    });
+  });
+
+  document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+    activeGroups.clear(); [0,1,2,3].forEach(i => activeGroups.add(i));
+    stageFilter = "all"; litFilter = "all"; pathFilter = null; searchKw = "";
+    document.getElementById("searchInput").value = "";
+    document.querySelectorAll("#stagePills .fpill, #litPills .fpill").forEach(b => b.classList.remove("on"));
+    document.querySelector('#stagePills .fpill[data-stage="all"]').classList.add("on");
+    document.querySelector('#litPills .fpill[data-lit="all"]').classList.add("on");
+    document.querySelectorAll(".path-btn").forEach(b => b.classList.remove("on"));
+    renderDomainList(); renderSearchResults();
+    if (viewMode === "matrix") renderMatrix();
+    showToast("已重置全部筛选条件");
+  });
+
+  document.getElementById("insCloseBtn").addEventListener("click", closeInspector);
+  document.getElementById("insBackBtn").addEventListener("click", () => {
+    if (historyStack.length) selectNode(historyStack.pop(), false);
+  });
+  document.getElementById("lightupBtn").addEventListener("click", () => {
+    if (selected >= 0) toggleLightNode(selected);
+  });
+
+  // Canvas toolbar buttons
+  document.getElementById("btnZoomIn").addEventListener("click", () => {
+    if (viewMode === "tree") camZoom = Math.min(2.6, camZoom * 1.2);
+    else zoom3d = Math.min(2.5, zoom3d * 1.2);
+  });
+  document.getElementById("btnZoomOut").addEventListener("click", () => {
+    if (viewMode === "tree") camZoom = Math.max(0.45, camZoom / 1.2);
+    else zoom3d = Math.max(0.55, zoom3d / 1.2);
+  });
+  document.getElementById("btnFit").addEventListener("click", () => {
+    targetCamX = 0; targetCamY = 15; targetCamZoom = 0.86;
+    zoom3d = 1.0; tilt = -0.22;
+  });
+  document.getElementById("btnCrossToggle").addEventListener("click", e => {
+    showCross = !showCross;
+    e.currentTarget.classList.toggle("on", showCross);
+  });
+  document.getElementById("btnLabelToggle").addEventListener("click", e => {
+    showLabels = !showLabels;
+    e.currentTarget.classList.toggle("on", showLabels);
+  });
+
+  function jumpToNextReady() {
+    const rec = NODES.find(n => isReady(n.idx));
+    if (rec) {
+      if (viewMode === "matrix") switchView("tree");
+      selectNode(rec.idx, true);
+    } else {
+      showToast("🎉 所有知识节点均已点亮！");
+    }
+  }
+  document.getElementById("btnRecommend").addEventListener("click", jumpToNextReady);
+  document.getElementById("mxLightNextBtn").addEventListener("click", jumpToNextReady);
+
+  // Progress Modal Actions
+  document.getElementById("progBtn").addEventListener("click", openProgressModal);
+  document.getElementById("btnCloseModal").addEventListener("click", () => document.getElementById("progModal").classList.remove("on"));
+  document.getElementById("progModal").addEventListener("click", e => {
+    if (e.target.id === "progModal") document.getElementById("progModal").classList.remove("on");
+  });
+  document.getElementById("btnDemoLight").addEventListener("click", () => {
+    const starter = ["spatial_db","course_standard","data_model","data_structure","data_file","spatial_db_engine","spatial_query_analysis","teaching_calendar"];
+    starter.forEach((id, k) => {
+      const node = NODES.find(n => n.id === id);
+      if (node) {
+        litSet.add(id);
+        evChecks[id] = node.ev.map(() => true);
+        ripples.push({ idx: node.idx, t0: performance.now() + k * 70, color: gColor(node.g) });
+      }
+    });
+    lsSet(STORAGE_LIT, [...litSet]); lsSet(STORAGE_EV, evChecks);
+    updateProgressUI(); openProgressModal();
+    showToast("🌟 已演示点亮课程根与六知识群（8 颗节点）");
+  });
+  document.getElementById("btnResetLit").addEventListener("click", () => {
+    litSet.clear(); evChecks = {};
+    lsSet(STORAGE_LIT, []); lsSet(STORAGE_EV, {});
+    updateProgressUI(); openProgressModal();
+    if (selected >= 0) renderInspector(selected);
+    showToast("已重置点亮记录");
+  });
+  document.getElementById("btnExportJson").addEventListener("click", () => {
+    const payload = { app: "空间数据库知识体系成长树V3.1", exportedAt: new Date().toISOString(), litIds: [...litSet], evChecks };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "空间数据库知识体系_个人点亮档案.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast("已导出个人点亮档案 JSON");
+  });
+  document.getElementById("btnImportJson").addEventListener("click", () => document.getElementById("importFile").click());
+  document.getElementById("importFile").addEventListener("change", e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(reader.result);
+        if (Array.isArray(obj.litIds)) {
+          litSet = new Set(obj.litIds.filter(id => NODES.some(n => n.id === id)));
+          evChecks = obj.evChecks || {};
+          lsSet(STORAGE_LIT, [...litSet]); lsSet(STORAGE_EV, evChecks);
+          updateProgressUI(); openProgressModal();
+          showToast(`已成功恢复 ${litSet.size} 颗点亮记录`);
+        }
+      } catch(err) { showToast("导入失败：JSON 格式无效"); }
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== document.getElementById("searchInput")) {
+      e.preventDefault();
+      document.getElementById("sidebar").classList.remove("collapsed");
+      document.getElementById("sbOpenBtn").classList.remove("show");
+      document.getElementById("searchInput").focus();
+    } else if (e.key === "Escape") {
+      document.getElementById("progModal").classList.remove("on");
+      closeInspector();
+    }
+  });
+
+  // Animation loop
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(50, now - lastT);
+    lastT = now;
+    if (viewMode === "3d" && !dragging && selected < 0 && hovered < 0) {
+      rotY += autoSpin * dt;
+    }
+    if (viewMode === "tree" && targetCamX !== null) {
+      camX += (targetCamX - camX) * 0.12;
+      camY += (targetCamY - camY) * 0.12;
+      camZoom += (targetCamZoom - camZoom) * 0.12;
+      if (Math.abs(targetCamX - camX) + Math.abs(targetCamY - camY) < 0.8 && Math.abs(targetCamZoom - camZoom) < 0.005) {
+        targetCamX = targetCamY = targetCamZoom = null;
+      }
+    }
+    drawScene(now);
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+  applyTheme();
+  updateProgressUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

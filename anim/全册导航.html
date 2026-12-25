@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>空间数据库原理及应用 · 3D 手账动画全册导航</title>
+  <script src="../assets/tailwind-3.4.17.js"></script>
+  <style>
+    :root { --paper-bg:#FBF6EC; --desk-bg:#EAE0CF; --ink:#3B281B; }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; background-color:var(--desk-bg);
+      background-image: radial-gradient(rgba(123,75,42,0.08) 1px, transparent 1px), linear-gradient(135deg,#EFE6D5 0%,#E4D7C1 100%);
+      background-size:20px 20px, 100% 100%; color:var(--ink);
+      font-family:"Noto Serif SC","Songti SC","PingFang SC","Microsoft YaHei",serif;
+    }
+    .font-hand { font-family:"ZCOOL XiaoWei","Kaiti SC","STKaiti","KaiTi","Noto Serif SC",serif; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    .journal-sheet {
+      background-color:var(--paper-bg);
+      background-image:radial-gradient(rgba(110,82,58,0.17) 1px, transparent 1px);
+      background-size:18px 18px; border:2px solid #D8C7AE;
+      box-shadow:0 14px 36px rgba(59,40,27,0.12), inset 0 0 40px rgba(215,193,160,0.24);
+      position:relative; max-width:1240px; margin:0 auto;
+    }
+    .notebook-rings { display:none; }
+    @media (min-width:1024px) {
+      .notebook-rings { display:flex; flex-direction:column; justify-content:space-evenly; position:absolute; left:-13px; top:32px; bottom:32px; width:24px; pointer-events:none; }
+      .ring-item { width:24px; height:11px; border-radius:999px; border:2.2px solid #5B4331; background:linear-gradient(90deg,#9A7D63 0%,#D9C4AA 45%,#6A4F3B 100%); box-shadow:0 2px 3px rgba(59,40,27,0.25); }
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 lg:p-7">
+  <main class="journal-sheet rounded-[24px] p-5 sm:p-7 lg:pl-12 lg:pr-9">
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    </div>
+
+    <header class="pb-5 mb-6 border-b-2 border-dashed border-[#D6C4AA]">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="font-hand text-3xl sm:text-4xl text-[#3B281B] tracking-wide m-0">空间数据库原理及应用 · 3D 手账动画全册</h1>
+          <p class="text-sm text-[#6B4E3B] mt-1.5">配套 23 级教学大纲 · 31 章全部升级为“具象场景 → 3D 立体推演 → 实时公式演算”手账交互版，整包拷走双击即用</p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <div class="px-3 py-1.5 rounded-xl bg-[#FFFDF8] border-[1.6px] border-[#3B281B] shadow-[2px_2px_0_rgba(59,40,27,0.12)]"><b class="mono text-base text-[#C25943]">30</b> 章大纲内</div>
+          <div class="px-3 py-1.5 rounded-xl bg-[#FFFDF8] border-[1.6px] border-[#3B281B] shadow-[2px_2px_0_rgba(59,40,27,0.12)]"><b class="mono text-base text-[#C97D3D]">1</b> 章拓展</div>
+          <div class="px-3 py-1.5 rounded-xl bg-[#FFFDF8] border-[1.6px] border-[#3B281B] shadow-[2px_2px_0_rgba(59,40,27,0.12)]"><b class="mono text-base text-[#2D5A27]">31</b> 个零WebGL 3D动画</div>
+        </div>
+      </div>
+    </header>
+
+    
+    <section class="mb-7 relative">
+      <div class="flex flex-wrap items-baseline gap-2.5 mb-3 pb-1.5 border-b-2 border-dashed border-[#D6C4AA]">
+        <h2 class="font-hand text-2xl text-[#3B281B] m-0">第一章 绪论</h2>
+        <span class="text-xs text-[#6B4E3B]">大纲 1.1–1.5</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        
+        <a href="1.2_三者关系_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">1.2 · 大纲 1.2 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间数据库 / 地理数据库 / GIS 三者关系</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 同心嵌套</span>
+            
+          </div>
+        </a>
+        <a href="1.3_三大功能_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">1.3 · 大纲 1.3 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">存储 / 检索 / 分析三大功能</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">三管线对撞</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+        <a href="1.4_分层结构_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">1.4 · 大纲 1.4 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">逻辑结构 vs 物理结构 vs 系统组件</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 分层透视</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="mb-7 relative">
+      <div class="flex flex-wrap items-baseline gap-2.5 mb-3 pb-1.5 border-b-2 border-dashed border-[#D6C4AA]">
+        <h2 class="font-hand text-2xl text-[#3B281B] m-0">第二章 空间数据组织与处理</h2>
+        <span class="text-xs text-[#6B4E3B]">大纲 2.1–2.4 · 本册章数最多</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        
+        <a href="2.1_矢量表达_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.1 · 大纲 2.1 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">矢量模型：点 / 线 / 面表达</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 小镇剥离</span>
+            
+          </div>
+        </a>
+        <a href="2.2_栅格分辨率_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.2 · 大纲 2.1 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">栅格分辨率与矢栅对照</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">平方律锯齿</span>
+            
+          </div>
+        </a>
+        <a href="2.4_拓扑一致性_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.4 · 大纲 2.2 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">拓扑关系：共享节点 vs 坐标重合</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">实时撕裂对照</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+        <a href="2.5_层次结构_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.5 · 大纲 2.2 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">层次结构：多尺度分级下钻</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">4层金字塔</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+        <a href="2.6_网络可达性_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.6 · 大纲 2.2 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">网络结构：路径 / 连通性 / 可达性</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">断桥重算BFS</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+        <a href="2.7_分层管理_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.7 · 大纲 2.3</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">分层管理：按主题 / 按时间</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 玻璃栈</span>
+            
+          </div>
+        </a>
+        <a href="2.8_分区存储_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.8 · 大纲 2.3</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">分区存储：按地理位置切分</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">跨区扇出对撞</span>
+            
+          </div>
+        </a>
+        <a href="2.9_版本控制_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.9 · 大纲 2.3</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">版本控制：多版本并存与一致性</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 分支树</span>
+            
+          </div>
+        </a>
+        <a href="2.10_索引赛跑_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.10 · 大纲 2.4 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间索引：R 树索引赛跑</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">MBR 剪枝赛跑</span>
+            
+          </div>
+        </a>
+        <a href="2.11_网格索引_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.11 · 大纲 2.4</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">网格索引：规则格网分桶</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">空桶与跨格</span>
+            
+          </div>
+        </a>
+        <a href="2.12_四叉树_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">2.12 · 大纲 2.4</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">其他索引：四叉树递归分裂</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 城市树</span>
+            
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="mb-7 relative">
+      <div class="flex flex-wrap items-baseline gap-2.5 mb-3 pb-1.5 border-b-2 border-dashed border-[#D6C4AA]">
+        <h2 class="font-hand text-2xl text-[#3B281B] m-0">第三章 GIS 软件与空间数据</h2>
+        <span class="text-xs text-[#6B4E3B]">大纲 3.1–3.7</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        
+        <a href="3.1_空间数据引擎_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">3.1 · 大纲 3.1 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">地理空间数据引擎：翻译管线与索引开关</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">引擎翻译桥</span>
+            
+          </div>
+        </a>
+        <a href="3.2_空间数据库产品_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">3.2 · 大纲 3.2</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间数据库产品：三场景选型决策卡</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 评分擂台</span>
+            
+          </div>
+        </a>
+        <a href="3.3_空间数据文件组织_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">3.3 · 大纲 3.3 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间数据文件组织：Shapefile / GeoJSON / KML</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">10字符截断</span>
+            
+          </div>
+        </a>
+        <a href="3.4_空间对象模型_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">3.4 · 大纲 3.4 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间对象模型：矢量 / 栅格 / 混合任务对撞</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 山地穿刺</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="mb-7 relative">
+      <div class="flex flex-wrap items-baseline gap-2.5 mb-3 pb-1.5 border-b-2 border-dashed border-[#D6C4AA]">
+        <h2 class="font-hand text-2xl text-[#3B281B] m-0">第四章 空间数据库技术选型</h2>
+        <span class="text-xs text-[#6B4E3B]">大纲 4.1–4.5</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        
+        <a href="4.1_PostGIS体系_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">4.1 · 大纲 4.1 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">PostgreSQL / PostGIS 体系与扩展机制</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 乐高装配</span>
+            
+          </div>
+        </a>
+        <a href="4.2_PostGIS简介_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">4.2 · 大纲 4.2 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">PostGIS 简介：geometry 度 vs geography 千米</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">平面 vs 球面</span>
+            
+          </div>
+        </a>
+        <a href="4.3_坐标系错位_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">4.3 · 大纲外 · 拓展 X9</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">三维经线收敛：1° 经度随纬度缩短</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 地球纬圈</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="mb-7 relative">
+      <div class="flex flex-wrap items-baseline gap-2.5 mb-3 pb-1.5 border-b-2 border-dashed border-[#D6C4AA]">
+        <h2 class="font-hand text-2xl text-[#3B281B] m-0">第五章 空间查询与空间分析</h2>
+        <span class="text-xs text-[#6B4E3B]">大纲 5.1–5.9</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        
+        <a href="5.1_空间查询_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">5.1 · 大纲 5.1 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间查询：三种 SQL 写法对撞「快 vs 对」</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">假阳性对撞</span>
+            
+          </div>
+        </a>
+        <a href="5.4_九交模型_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">5.4 · 大纲 5.2 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">九交模型：DE-9IM 3×3 矩阵实时填色</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 穿越矩阵</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+        <a href="5.5_六谓词_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">5.5 · 大纲 5.2</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间关系谓词：九交矩阵 → 六谓词映射</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">六灯联动</span>
+            
+          </div>
+        </a>
+        <a href="5.6_空间连接_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">5.6 · 大纲 5.3 ★重点★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">空间连接：按名字配对 vs 按位置配对</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">垂直光束穿刺</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="mb-7 relative">
+      <div class="flex flex-wrap items-baseline gap-2.5 mb-3 pb-1.5 border-b-2 border-dashed border-[#D6C4AA]">
+        <h2 class="font-hand text-2xl text-[#3B281B] m-0">第六章 空间数据库设计</h2>
+        <span class="text-xs text-[#6B4E3B]">大纲 6.1–6.5</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        
+        <a href="6.1_概念设计_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">6.1 · 大纲 6.1 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">需求分析与概念设计：E-R 图逐步生长</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D E-R 生长</span>
+            
+          </div>
+        </a>
+        <a href="6.2_逻辑物理设计_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">6.2 · 大纲 6.1 ★重点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">逻辑设计与物理设计：三阶段产物演变</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">三台演进</span>
+            
+          </div>
+        </a>
+        <a href="6.4_追溯矩阵_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">6.4 · 大纲 6.2 ★难点</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">设计案例剖析：需求→字段追溯矩阵</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">3D 追溯织机</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+      </div>
+    </section>
+    <section class="mb-7 relative">
+      <div class="flex flex-wrap items-baseline gap-2.5 mb-3 pb-1.5 border-b-2 border-dashed border-[#D6C4AA]">
+        <h2 class="font-hand text-2xl text-[#3B281B] m-0">第七章 新技术与新技术体系</h2>
+        <span class="text-xs text-[#6B4E3B]">大纲 7.1–7.5</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        
+        <a href="7.2_MongoDB_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">7.2 · 大纲 7.2</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">GIS 与 MongoDB：刚性 schema vs 延迟绑定</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">刚柔双栏</span>
+            
+          </div>
+        </a>
+        <a href="7.4_GeoJSON_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">7.4 · 大纲 7.4</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">GeoJSON 格式与用途：一份数据多端消费</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">四端广播</span>
+            
+          </div>
+        </a>
+        <a href="7.5_二三维一体化_手账3D.html" class="lesson-card block p-3.5 rounded-2xl bg-[#FFFDF8] border-[1.8px] border-[#3B281B] shadow-[3px_3px_0_rgba(59,40,27,0.12)] hover:-translate-y-0.5 hover:bg-[#FFF8EC] transition-all no-underline text-[#3B281B]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B4E3B] mb-1">
+            <span class="mono font-bold text-[#4A7282]">7.5 · 大纲 7.5（2026 升必修）</span>
+          </div>
+          <div class="font-hand text-lg leading-snug font-bold text-[#3B281B] mb-2">二三维一体化：空间身份三统一链路</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#E8F3E5] text-[#2D5A27] border border-[#B2CFAF] font-semibold">3D 手账交互</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#EDF4F7] text-[#355A68] border border-[#B5CDD7]">2D/3D 联动</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-[#FCEAD9] text-[#A23824] border border-[#E2A898] font-semibold">重点/难点</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="p-4 rounded-2xl bg-[#FDF9F0] border-[1.6px] border-dashed border-[#B99F82] mt-4">
+      <h3 class="font-hand text-xl text-[#3B281B] mb-2">复用说明与 C 级静态卡（无需动画）</h3>
+      <p class="text-xs text-[#5B4231] leading-relaxed mb-2">
+        <b>复用指路：</b>3.2 引擎性能优化 / 4.4 PostGIS 索引落地 / 5.8 空间查询优化 复用 <a href="2.10_索引赛跑_手账3D.html" class="underline text-[#4A7282]">2.10 索引赛跑</a>；
+        3.5 文件互操作 复用 <a href="3.3_空间数据文件组织_手账3D.html" class="underline text-[#4A7282]">3.3 文件组织</a>；
+        2.3 混合模型 / 3.6 空间对象模型 复用 <a href="3.4_空间对象模型_手账3D.html" class="underline text-[#4A7282]">3.4 空间对象模型</a>；
+        5.3 拓扑关系基础 复用 <a href="2.4_拓扑一致性_手账3D.html" class="underline text-[#4A7282]">2.4 拓扑一致性</a>。
+      </p>
+      <p class="text-xs text-[#6B4E3B]">
+        <b>C 级静态卡（10项，课堂静态讲解/实验课操作）：</b>1.1 数据与信息 · 1.5 技术发展历程 · 3.7 实操连接 · 4.3/4.5 PostGIS 实操 · 5.9 实验 · 6.3 建库与维护 · 6.5 实验 · 7.1 NoSQL 概念 · 7.3 分布式集群。
+      </p>
+    </section>
+
+    <footer class="mt-6 pt-4 border-t border-[#DFD2BE] text-xs text-[#6B4E3B] flex flex-wrap justify-between gap-2">
+      <span>《空间数据库原理及应用》3D 手账动画全册 · 31 章单文件相对路径互联</span>
+      <span>支持拖拽 3D 旋转 · 实时参数演算 · 课堂预测互动 · Ctrl+P 打印讲义</span>
+    </footer>
+  </main>
+</body>
+</html>

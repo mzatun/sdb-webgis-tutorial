@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2.4 拓扑关系：共享节点 vs 坐标重合 · 3D 手账原理动画</title>
+  <script src="../assets/tailwind-3.4.17.js"></script>
+  <style>
+    :root {
+      --paper-bg: #FBF6EC;
+      --paper-card: #FFFDF8;
+      --desk-bg: #EAE0CF;
+      --ink: #3B281B;
+      --ink-soft: #6B4E3B;
+      --accent: #C25943;
+      --accent-soft: #FCEAD9;
+      --line-soft: #DFD2BE;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image:
+        radial-gradient(rgba(123, 75, 42, 0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #EFE6D5 0%, #E4D7C1 100%);
+      background-size: 20px 20px, 100% 100%;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", "Kaiti SC", "PingFang SC", "Microsoft YaHei", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-hand { font-family: "ZCOOL XiaoWei", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif; }
+    .font-script { font-family: "Caveat", "Georgia", cursive; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .journal-sheet {
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(110, 82, 58, 0.17) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 2px solid #D8C7AE;
+      box-shadow: 0 14px 36px rgba(59, 40, 27, 0.12), 0 2px 6px rgba(59, 40, 27, 0.08), inset 0 0 40px rgba(215, 193, 160, 0.24);
+      position: relative;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+    .sketch-box {
+      background: var(--paper-card);
+      border: 1.8px solid var(--ink);
+      border-radius: 14px 18px 15px 17px / 16px 14px 18px 15px;
+      box-shadow: 3px 3px 0px rgba(59, 40, 27, 0.12);
+    }
+    .sketch-box-soft {
+      background: #FDF9F0;
+      border: 1.5px dashed #B99F82;
+      border-radius: 12px 14px 12px 15px;
+    }
+    .washi-tape {
+      position: absolute; height: 20px; width: 88px; opacity: 0.82; pointer-events: none; z-index: 10;
+      box-shadow: 0 1px 3px rgba(59, 40, 27, 0.1);
+      clip-path: polygon(3% 0%, 97% 2%, 100% 25%, 96% 52%, 100% 78%, 97% 100%, 2% 98%, 0% 72%, 4% 48%, 0% 22%);
+    }
+    .washi-sage { background: repeating-linear-gradient(45deg, rgba(126,154,116,.72), rgba(126,154,116,.72) 6px, rgba(154,180,144,.78) 6px, rgba(154,180,144,.78) 12px); }
+    .washi-amber { background: repeating-linear-gradient(-45deg, rgba(217,155,92,.65), rgba(217,155,92,.65) 7px, rgba(232,182,127,.72) 7px, rgba(232,182,127,.72) 14px); }
+    .washi-terra { background: repeating-linear-gradient(45deg, rgba(198,102,82,.62), rgba(198,102,82,.62) 6px, rgba(214,128,109,.70) 6px, rgba(214,128,109,.70) 12px); }
+    .washi-slate { background: repeating-linear-gradient(-45deg, rgba(74,114,130,.58), rgba(74,114,130,.58) 6px, rgba(105,145,161,.65) 6px, rgba(105,145,161,.65) 12px); }
+
+    .notebook-rings { display: none; }
+    @media (min-width: 1024px) {
+      .notebook-rings {
+        display: flex; flex-direction: column; justify-content: space-evenly;
+        position: absolute; left: -13px; top: 28px; bottom: 28px; width: 24px; pointer-events: none; z-index: 20;
+      }
+      .ring-item {
+        width: 24px; height: 11px; border-radius: 999px; border: 2.2px solid #5B4331;
+        background: linear-gradient(90deg, #9A7D63 0%, #D9C4AA 45%, #6A4F3B 100%);
+        box-shadow: 0 2px 3px rgba(59, 40, 27, 0.25);
+      }
+    }
+    .step-tab {
+      transition: all 0.2s ease; border: 1.6px solid #CDBBA2; background: #F7EFE0; color: #6B4E3B; cursor: pointer;
+    }
+    .step-tab:hover { border-color: var(--ink); background: #FFF9EE; transform: translateY(-1px); }
+    .step-tab.active {
+      background: #FFFDF8; border: 2px solid var(--ink); color: var(--ink);
+      box-shadow: 2.5px 2.5px 0 rgba(59, 40, 27, 0.16); transform: translateY(-1px);
+    }
+    .sketch-btn {
+      border: 1.8px solid var(--ink); background: #FFFDF8; color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(59, 40, 27, 0.16); transition: all 0.15s ease; cursor: pointer; text-decoration: none;
+    }
+    .sketch-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(59, 40, 27, 0.2); background: #FFF7E8; }
+    .sketch-btn.primary { background: #3B281B; color: #FFFDF8; }
+    .sketch-btn.primary:hover:not(:disabled) { background: #523928; }
+    .sketch-btn.active-pill { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+
+    input[type="range"].journal-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+      border-radius: 999px; background: #E8DBC5; border: 1.4px solid #8A6F56; outline: none;
+    }
+    input[type="range"].journal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #3B281B; cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 rgba(59, 40, 27, 0.25);
+    }
+    .canvas-stage {
+      background: radial-gradient(circle at 50% 35%, rgba(255, 253, 248, 0.96) 0%, rgba(247, 239, 224, 0.92) 72%, rgba(238, 227, 208, 0.88) 100%);
+      border: 1.5px solid #D2C0A6; border-radius: 12px; position: relative; overflow: hidden;
+      cursor: grab; user-select: none; touch-action: none;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+    .formula-block {
+      font-family: "Times New Roman", "Noto Serif SC", serif;
+      background: #FBF5E8; border: 1.4px solid #D7C5AC; border-radius: 10px; padding: 10px 12px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .journal-sheet { box-shadow: none !important; border: 1px solid #ccc !important; }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 lg:p-6">
+  <main class="journal-sheet rounded-[22px] p-4 sm:p-6 lg:pl-10 lg:pr-7">
+    <div class="notebook-rings" aria-hidden="true">
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+      <div class="ring-item"></div><div class="ring-item"></div><div class="ring-item"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-[#D6C4AA]">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl border-2 border-[#3B281B] flex items-center justify-center shadow-[2px_2px_0_rgba(59,40,27,0.18)] shrink-0" style="background: var(--accent-soft);">
+          <span class="font-hand text-lg font-bold" style="color: var(--accent);">2.4</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-baseline gap-2">
+            <h1 class="font-hand text-2xl sm:text-3xl tracking-wide text-[#3B281B]">拓扑关系：共享节点 vs 坐标重合</h1>
+            <span class="font-script text-lg sm:text-xl font-bold" style="color: var(--accent);">Shared Topology vs Spaghetti (大纲 2.2)</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#6B4E3B] mt-0.5">拖动相邻两块土地的公共边界点 × 直观撕开“无拓扑缝隙”与“共享节点联动”</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <a href="全册导航.html" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">← 全册导航</a>
+        <button id="btnAutoPlay" class="sketch-btn active-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">自动连播：开</button>
+        <button id="btnReplay" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">↺ 重播流程</button>
+      </div>
+    </header>
+
+    <!-- 5 Step Tabs -->
+    <nav id="stepNav" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-4" aria-label="原理步骤导航"></nav>
+
+    <!-- Main 2-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 cols -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="sketch-box p-3.5 sm:p-4 relative">
+          <div class="washi-tape washi-terra -top-2.5 left-1/2 -translate-x-1/2 -rotate-1"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span id="stageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-[#FFFDF8]" style="background: var(--accent);">STEP 01</span>
+              <h2 id="stageTitle" class="font-hand text-lg sm:text-xl text-[#3B281B]"></h2>
+            </div>
+            <div id="stageTelemetry" class="mono text-xs px-2.5 py-1 rounded-lg bg-[#EDF4F7] border border-[#B5CDD7] text-[#355A68]"></div>
+          </div>
+
+          <div id="canvasWrap" class="canvas-stage w-full h-[380px] sm:h-[420px]">
+            <canvas id="sceneCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-2.5 left-3 text-[11px] text-[#6B4E3B] bg-[#FFFDF8]/85 px-2.5 py-1 rounded-lg border border-[#D8C7AE] pointer-events-none">
+              🖱️ 拖拽旋转 3D 沙盘 · 滚轮缩放
+            </div>
+            <button id="btnResetCam" class="absolute bottom-2.5 right-3 text-[11px] px-2.5 py-1 rounded-lg bg-[#FFFDF8]/90 border border-[#8A6F56] text-[#3B281B] hover:bg-[#FCEAD9] cursor-pointer">
+              重置视角
+            </button>
+          </div>
+
+          <div class="mt-3">
+            <div id="timelineLabels" class="flex items-center justify-between text-[11px] text-[#6B4E3B] mb-1 px-0.5"></div>
+            <div id="progressTrack" class="h-2.5 w-full rounded-full bg-[#EFE5D3] border border-[#B99F82] overflow-hidden cursor-pointer relative">
+              <div id="progressFill" class="h-full transition-[width] duration-75" style="width: 10%; background: linear-gradient(90deg, var(--accent), #C97D3D, #6E8F64);"></div>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div class="flex items-center gap-2">
+              <button id="btnPrev" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">‹ 上一步</button>
+              <button id="btnPlayPause" class="sketch-btn primary px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">⏸ 暂停演示</button>
+              <button id="btnNext" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">下一步 ›</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-[#6B4E3B]">视角：</span>
+              <button class="sketch-btn active-pill px-2.5 py-1 rounded-lg view-btn" data-view="iso">立体等轴</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="top">俯视平面</button>
+              <button class="sketch-btn px-2.5 py-1 rounded-lg view-btn" data-view="side">侧视剖面</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Left: Concrete Comparison / Status Cards -->
+        <div class="sketch-box p-4 relative">
+          <div class="washi-tape washi-slate -top-2.5 left-8 rotate-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 id="ledgerTitle" class="font-hand text-lg text-[#3B281B]">实时结构状态对照卡</h3>
+            <span id="ledgerBadge" class="mono text-xs px-2 py-0.5 rounded bg-[#FAF1E2] border border-[#D4BD9C] text-[#8C4D27]"></span>
+          </div>
+          <div id="ledgerGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Right 5 cols -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Principle Card -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-amber -top-2.5 right-8 rotate-2"></div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 id="cardTitle" class="font-hand text-xl text-[#3B281B]"></h3>
+            <span id="cardTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border" style="background: var(--accent-soft); color: var(--accent); border-color: var(--accent);"></span>
+          </div>
+          <p id="cardIntro" class="text-sm leading-relaxed text-[#4E3829] mb-3"></p>
+          <ul id="cardBullets" class="space-y-1.5 text-xs sm:text-[13px] text-[#5B4231] list-none p-0 m-0"></ul>
+          <div id="cardTip" class="mt-3 p-2.5 sketch-box-soft text-xs text-[#6B4E3B] leading-relaxed"></div>
+        </div>
+
+        <!-- Interactive Lab & Classroom Quiz -->
+        <div class="sketch-box p-4 sm:p-5 relative">
+          <div class="washi-tape washi-sage -top-2.5 left-10 -rotate-2"></div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-hand text-xl text-[#3B281B]">交互参数实验台</h3>
+            <span class="mono text-[11px] text-[#6B4E3B]">拖动公共边界实时撕裂测试</span>
+          </div>
+
+          <!-- Slider -->
+          <div class="mb-3.5">
+            <div class="flex justify-between items-baseline text-xs sm:text-sm mb-1">
+              <span id="sliderLabel" class="font-semibold text-[#3B281B]"></span>
+              <span id="sliderVal" class="mono font-bold text-base" style="color: var(--accent);"></span>
+            </div>
+            <input id="slParam" type="range" class="journal-slider" />
+            <div id="sliderHints" class="flex justify-between text-[11px] text-[#7D634E] mt-1"></div>
+          </div>
+
+          <!-- Mode Buttons -->
+          <div class="mb-3.5">
+            <div id="modePrompt" class="text-xs font-semibold text-[#3B281B] mb-1.5"></div>
+            <div id="modeBtns" class="grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Classroom Prediction Quiz -->
+          <div class="p-2.5 rounded-xl bg-[#FAF4E8] border border-dashed border-[#C7B296]">
+            <div id="quizQ" class="text-xs font-bold text-[#3B281B] mb-1.5"></div>
+            <div id="quizOpts" class="flex flex-wrap items-center gap-2"></div>
+            <div id="quizFeedback" class="text-xs text-[#6B4E3B] mt-1.5">点击选项检验你的直觉</div>
+          </div>
+        </div>
+
+        <!-- Live Math / Quantitative Formula Block -->
+        <div class="sketch-box p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="font-hand text-xl text-[#3B281B]">原理演算与定量指标</h3>
+            <span class="mono text-[11px] text-[#4A7282]">实时同步参数</span>
+          </div>
+          <div id="kpiGrid" class="grid grid-cols-3 gap-2 mb-3 text-center"></div>
+          <div id="formulaBox" class="formula-block text-xs sm:text-[13px] space-y-1.5 text-[#3B281B]"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (function() {
+    const CONFIG = {"steps": [{"short": "两块邻地", "sub": "看似贴合的界线", "stageTitle": "两块紧挨着的农田，数据库里其实有两种存法", "cardTitle": "01 肉眼一样，底层天壤之别", "tag": "具象场景", "intro": "地块 A（稻田）和地块 B（果园）共享一条田埂。静态看两者严丝合缝，但一旦测绘更新、移动田埂上的拐点，底层结构的差异立刻暴露！", "bullets": ["• <b>面条模型（仅坐标重合）</b>：A 和 B 各自存一份边界坐标，彼此互不相识。", "• <b>拓扑模型（共享节点/弧段）</b>：公共田埂只存一份，A 和 B 共同引用它。"], "tip": "💡 拖动右侧“移动公共拐点偏移量”滑块，立刻观察两种模型的剧烈反差！"}, {"short": "无拓扑撕裂", "sub": "只改A导致裂缝", "stageTitle": "灾难现场：无拓扑时只改地块 A，立刻撕出缝隙或重叠！", "cardTitle": "02 坐标重合的致命缺陷：碎屑多边形", "tag": "反面警示", "intro": "在无拓扑（Spaghetti）存储中，把地块 A 的拐点向右推 20 米，地块 B 的坐标纹丝不动——中间瞬间出现“两家叠在一起”的重叠区或“无人认领”的狭长缝隙！", "bullets": ["• <b>面积对不上</b>：A+B 总面积大于或小于整片土地。", "• <b>修图噩梦</b>：改一条边界必须人工把相邻地块逐一改一遍。"], "tip": "💡 切换到“无拓扑（坐标重合）”模式并拉动偏移滑块，看红色警戒裂缝出现！"}, {"short": "共享节点", "sub": "一动百动严丝合缝", "stageTitle": "拓扑奇迹：共享节点与公共弧段，拉动时严丝合缝", "cardTitle": "03 拓扑一致性：公共边只存一份", "tag": "拓扑核心", "intro": "在拓扑结构中，公共边界被抽象为独立的“共享弧段（Arc）”，记录左面=A、右面=B。移动共享节点时，A 和 B 自动同步变形，永不撕裂！", "bullets": ["• <b>零冗余</b>：公共边界坐标只存一次，省空间。", "• <b>强一致</b>：天然杜绝缝隙（Gap）与重叠（Overlap）。"], "tip": "💡 切换到“拓扑共享节点”模式，任意拉动滑块，两块地始终紧密贴合！"}, {"short": "邻接查询", "sub": "无需算坐标秒查邻居", "stageTitle": "附带红利：不用几何计算，查拓扑表秒知谁是邻居", "cardTitle": "04 拓扑关系的查询加速", "tag": "拓扑红利", "intro": "因为弧段表直接写着 `Left=地块A, Right=地块B`，问“地块 A 的邻居是谁”只需查表，连一个浮点坐标都不用算！", "bullets": ["• <b>三大拓扑关系</b>：邻接（Adjacency）、连通（Connectivity）、包含（Containment）。", "• <b>高价值领域</b>：国土宗地管理、市政管网、行政区划边界。"], "tip": "💡 查看底部卡片中实时更新的“缝隙/重叠面积”指标，对比 0 m² 与异常面积！"}, {"short": "选型边界", "sub": "何时建拓扑规则", "stageTitle": "拓扑虽好，也有维护代价——看业务按需启用", "cardTitle": "05 拓扑建模的工程取舍", "tag": "边界总结", "intro": "简单展示型地图（如 POI 散点）无需拓扑；但涉及权属面积核算（不动产宗地）或连通分析（电网路网）时，拓扑一致性是生命线。", "bullets": ["• <b>维护成本</b>：编辑时需触发拓扑重建与规则校验。", "• <b>PostGIS 实践</b>：提供 `postgis_topology` 扩展支持原生拓扑层。"], "tip": "💡 试试在两种模式间快速切换，感受“牵一发而动全身”的拓扑约束力！"}], "slider": {"label": "拖动公共边界拐点偏移量 Δx", "min": -30, "max": 30, "step": 5, "init": 20, "hints": ["-30m 向左推", "0m 初始对齐", "+30m 向右推"]}, "modePrompt": "切换底层存储结构模式：", "modes": [{"title": "拓扑共享节点", "sub": "公共边只存一份"}, {"title": "无拓扑(坐标重合)", "sub": "各自存坐标→撕裂"}, {"title": "双模式同屏对比", "sub": "上下对照看差异"}], "quiz": {"q": "若两块相邻宗地采用“无拓扑的坐标重合”方式存储，移动其中一块的公共拐点会导致？", "options": ["另一块自动跟随移动", "出现缝隙或重叠（拓扑不一致）", "数据库自动报错禁止保存"], "answer": 1, "explain": "无拓扑存储下两多边形彼此独立，修改一方的顶点不会联动另一方，必然产生缝隙（Gap）或重叠（Overlap）。"}};
+
+    // ============================================================
+    // Zero-WebGL INK3D Canvas 2D Software 3D Engine
+    // ============================================================
+    class Ink3D {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.yaw = -0.62;
+        this.pitch = 0.58;
+        this.zoom = 1.02;
+        this.items = [];
+      }
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = this.canvas.clientWidth || 640;
+        const h = this.canvas.clientHeight || 400;
+        if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+          this.canvas.width = Math.round(w * dpr);
+          this.canvas.height = Math.round(h * dpr);
+        }
+        this.w = w; this.h = h;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      project(x, y, z) {
+        const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+        const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+        const rz = z - 0.35;
+        const py = ry * cp - rz * sp;
+        const pz = ry * sp + rz * cp;
+        const dist = 4.8;
+        const persp = dist / (dist + py);
+        const scale = Math.min(this.w, this.h) * 0.43 * this.zoom * persp;
+        return { sx: this.w * 0.5 + rx * scale, sy: this.h * 0.56 - pz * scale, depth: py, scale };
+      }
+      clear() { this.items.length = 0; this.ctx.clearRect(0, 0, this.w, this.h); }
+      poly(pts, opts = {}) {
+        const proj = pts.map(p => this.project(p[0], p[1], p[2]));
+        const depth = proj.reduce((s, p) => s + p.depth, 0) / proj.length + (opts.bias || 0);
+        this.items.push({ kind: 'poly', proj, depth, opts });
+      }
+      line(a, b, opts = {}) {
+        const pa = this.project(a[0], a[1], a[2]), pb = this.project(b[0], b[1], b[2]);
+        this.items.push({ kind: 'line', pa, pb, depth: (pa.depth + pb.depth) * 0.5 + (opts.bias || 0), opts });
+      }
+      dot(p, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'dot', pp, depth: pp.depth + (opts.bias || 0), opts });
+      }
+      text(p, str, opts = {}) {
+        const pp = this.project(p[0], p[1], p[2]);
+        this.items.push({ kind: 'text', pp, str, depth: pp.depth + (opts.bias || -0.25), opts });
+      }
+      box(cx, cy, z0, sx, sy, sz, colors = {}) {
+        const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z1 = z0 + sz;
+        const stroke = colors.stroke || '#3B281B';
+        const lw = colors.lw || 1.0;
+        const bias = colors.bias || 0;
+        this.poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], { fill: colors.top || '#E9C49A', stroke, lw, bias });
+        if (sz > 0.01) {
+          this.poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+          this.poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], { fill: colors.side || '#BE8E5B', stroke, lw, bias });
+          this.poly([[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]], { fill: colors.front || '#D6A876', stroke, lw, bias });
+        }
+      }
+      ring(cx, cy, z, r, segs, opts = {}) {
+        const pts = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]);
+        }
+        this.poly(pts, opts);
+      }
+      slab() {
+        this.poly([[-1.02,-1.02,-0.07],[1.02,-1.02,-0.07],[1.02,1.02,-0.07],[-1.02,1.02,-0.07]], { fill: '#E5D6BE', stroke: '#8E7358', lw: 1.4, bias: 0.5 });
+        this.poly([[-0.96,-0.96,0],[0.96,-0.96,0],[0.96,0.96,0],[-0.96,0.96,0]], { fill: '#FBF5E8', stroke: '#3B281B', lw: 1.6, bias: 0.45 });
+      }
+      flush() {
+        this.items.sort((a, b) => b.depth - a.depth);
+        const ctx = this.ctx;
+        for (const it of this.items) {
+          if (it.kind === 'poly') {
+            const { proj, opts } = it;
+            ctx.beginPath();
+            proj.forEach((p, idx) => idx ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy));
+            ctx.closePath();
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) {
+              ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.2;
+              if (opts.dash) ctx.setLineDash(opts.dash);
+              ctx.stroke();
+              if (opts.dash) ctx.setLineDash([]);
+            }
+          } else if (it.kind === 'line') {
+            const { pa, pb, opts } = it;
+            ctx.beginPath();
+            ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
+            ctx.strokeStyle = opts.stroke || '#3B281B'; ctx.lineWidth = opts.lw || 1.5; ctx.lineCap = 'round';
+            if (opts.dash) ctx.setLineDash(opts.dash);
+            ctx.stroke();
+            if (opts.dash) ctx.setLineDash([]);
+          } else if (it.kind === 'dot') {
+            const { pp, opts } = it;
+            ctx.beginPath();
+            ctx.arc(pp.sx, pp.sy, opts.r || 4.8, 0, Math.PI * 2);
+            if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+            if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw || 1.5; ctx.stroke(); }
+          } else if (it.kind === 'text') {
+            const { pp, str, opts } = it;
+            ctx.font = opts.font || '600 10.5px "Noto Serif SC", sans-serif';
+            const align = opts.anchor === 'middle' ? 'center' : (opts.anchor || 'center');
+            ctx.textAlign = align;
+            ctx.textBaseline = 'middle';
+            if (opts.bg) {
+              const m = ctx.measureText(str);
+              const pw = m.width + 10, ph = 18;
+              const bx = align === 'center' ? pp.sx - pw / 2 : (align === 'left' ? pp.sx - 4 : pp.sx - pw + 4);
+              ctx.fillStyle = opts.bg;
+              ctx.beginPath(); ctx.roundRect(bx, pp.sy - ph / 2, pw, ph, 5); ctx.fill();
+              if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1.1; ctx.stroke(); }
+            }
+            ctx.fillStyle = opts.color || '#3B281B';
+            ctx.fillText(str, pp.sx, pp.sy);
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // Chapter-Specific 3D Scene & Quantitative Evaluator
+    // ============================================================
+    
+    function computeMetrics(st) {
+      const dx = st.param;
+      const isTopo = st.mode === 0;
+      const errArea = isTopo ? 0 : Math.abs(dx) * 40; // m2 sliver
+      const errType = dx === 0 ? '初始对齐' : (isTopo ? '严丝合缝 (0 误差)' : (dx > 0 ? '严重重叠 Overlap!' : '出现缝隙 Gap!'));
+      return {
+        telemetry: `偏移 ${dx}m · ${isTopo?'拓扑共享':'无拓扑'} · 异常 ${errArea}m²`,
+        sliderText: `${dx > 0 ? '+' : ''}${dx} m`,
+        ledgerBadge: errType,
+        kpis: [
+          {label:'公共边存储份数', val:isTopo?'1 份(共享)':'2 份(冗余)', bg:'#EEF4F7', bd:'#C3D8E0', col:'#355A68'},
+          {label:'缝隙/重叠面积', val:`${errArea} m²`, bg:errArea>0?'#FDF2EF':'#EFF5EC', bd:errArea>0?'#E2A898':'#C7D9C0', col:errArea>0?'#C25943':'#2D5A27'},
+          {label:'拓扑一致性', val:errArea===0?'✓ 一致':'✗ 破坏', bg:'#FAF3E6', bd:'#E0CEB4', col:errArea===0?'#2D5A27':'#C25943'}
+        ],
+        formulas: [
+          `<b>1. 拓扑弧段表：</b><span class="mono">Arc_12 { Left: 地块A, Right: 地块B, Node_Mid: (x${dx>=0?'+':''}${dx}, y) }</span>`,
+          `<b>2. 异常碎屑面积：</b><span class="mono">S_err = ${isTopo ? '0 (自动联动)' : `½·L·|Δx| = ${errArea} m²`}</span>`,
+          '<b>3. 结论：</b>坐标重合只是“长得挨着”，共享节点才是“结构连着”。'
+        ],
+        cards: [
+          {title:'拓扑共享节点', tag:'推荐·强一致', val:'0 m² 误差', desc:'修改公共节点，地块 A 与 B 同步形变，总面积守恒。', status: isTopo?'win':'mid'},
+          {title:'无拓扑坐标重合', tag:'易撕裂', val:`${Math.abs(dx)*40} m² 异常`, desc:'仅改地块 A，立刻产生重叠区或无人认领的缝隙。', status: !isTopo && dx!==0?'no':'mid'},
+          {title:'邻接查询代价', tag:'拓扑红利', val:isTopo?'O(1) 查表':'O(N) 几何算', desc:'有拓扑直接读 Left/Right 指针，免去坐标相交计算。', status: isTopo?'win':'mid'}
+        ]
+      };
+    }
+    function renderScene(E, st, now) {
+      E.slab();
+      const d = (st.param / 30) * 0.28;
+      const isTopo = st.step === 2 ? true : (st.step === 1 ? false : st.mode === 0);
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
+
+      // Parcel A (Left, Rice field) - its right midpoint moves by d
+      const A = [[-0.82,-0.55],[0.0,-0.55],[d, 0.0],[0.0,0.55],[-0.82,0.55]];
+      // Parcel B (Right, Orchard) - its left midpoint moves by d ONLY if isTopo
+      const dB = isTopo ? d : 0;
+      const B = [[0.0,-0.55],[0.82,-0.55],[0.82,0.55],[0.0,0.55],[dB, 0.0]];
+
+      // Draw 3D extruded Parcel A
+      E.poly(A.map(p=>[p[0],p[1],0.12]), {fill:'rgba(143,182,132,0.82)', stroke:'#2D5A27', lw:2.2});
+      E.text([-0.46, 0, 0.18], '地块 A（稻田）', {bg:'#FFFDF8', border:'#537A4B', color:'#2D5A27'});
+
+      // Draw 3D extruded Parcel B
+      E.poly(B.map(p=>[p[0],p[1],0.12]), {fill:'rgba(222,184,128,0.80)', stroke:'#8C4D27', lw:2.2});
+      E.text([0.46, 0, 0.18], '地块 B（果园）', {bg:'#FFFDF8', border:'#C97D3D', color:'#8C4D27'});
+
+      // If non-topo and d != 0, highlight glowing red sliver triangle!
+      if (!isTopo && Math.abs(d) > 0.02) {
+        const sliver = [[0,-0.55,0.15],[d,0,0.15],[0,0.55,0.15]];
+        E.poly(sliver, {fill:`rgba(194,89,67,${0.45+0.25*pulse})`, stroke:'#A22818', lw:2.6});
+        E.text([d*0.5, 0, 0.34], d > 0 ? '⚠ 重叠区 Overlap!' : '⚠ 撕裂缝隙 Gap!', {bg:'#C25943', color:'#FFFDF8', border:'#3B281B'});
+      }
+
+      // Highlight shared midpoint node
+      E.dot([d, 0, 0.16], {r: 7, fill: isTopo ? '#47944C' : '#C25943', stroke:'#FFFDF8', lw:2});
+      if (!isTopo && Math.abs(d) > 0.02) {
+        E.dot([0, 0, 0.16], {r: 6, fill:'#FFD166', stroke:'#3B281B', lw:1.6});
+      }
+      E.text([0, 0.72, 0.24], isTopo ? '✓ 共享节点联动：零缝隙、零重叠' : '✗ 独立坐标未联动：拓扑已破坏', {
+        bg: isTopo ? '#2D5A27' : '#C25943', color:'#FFFDF8'
+      });
+    }
+    
+
+    // ============================================================
+    // State, UI Sync & Event Loop
+    // ============================================================
+    const state = {
+      step: 0,
+      stepTime: 0,
+      playing: true,
+      autoContinue: true,
+      param: CONFIG.slider.init,
+      mode: 0,
+      targetYaw: -0.62,
+      targetPitch: 0.58
+    };
+
+    const canvas = document.getElementById('sceneCanvas');
+    const engine = new Ink3D(canvas);
+
+    // Build Step Tabs & Timeline Labels
+    const navEl = document.getElementById('stepNav');
+    const tlEl = document.getElementById('timelineLabels');
+    CONFIG.steps.forEach((s, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'step-tab rounded-xl px-3 py-2 text-left flex items-center gap-2.5' + (idx === 0 ? ' active' : '');
+      btn.dataset.step = idx;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0">${idx+1}</span>
+        <div class="min-w-0"><div class="font-hand text-base leading-tight truncate">${s.short}</div>
+        <div class="text-[11px] opacity-75 truncate">${s.sub}</div></div>`;
+      btn.addEventListener('click', () => setStep(idx));
+      navEl.appendChild(btn);
+
+      const sp = document.createElement('span');
+      sp.textContent = `0${idx+1} ${s.short}`;
+      tlEl.appendChild(sp);
+    });
+
+    // Build Slider
+    const sl = document.getElementById('slParam');
+    sl.min = CONFIG.slider.min; sl.max = CONFIG.slider.max; sl.step = CONFIG.slider.step; sl.value = CONFIG.slider.init;
+    document.getElementById('sliderLabel').textContent = CONFIG.slider.label;
+    document.getElementById('sliderHints').innerHTML = CONFIG.slider.hints.map(h => `<span>${h}</span>`).join('');
+    sl.addEventListener('input', (e) => { state.param = Number(e.target.value); syncUI(); });
+
+    // Build Mode Buttons
+    document.getElementById('modePrompt').textContent = CONFIG.modePrompt;
+    const modeBox = document.getElementById('modeBtns');
+    CONFIG.modes.forEach((m, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2 py-1.5 rounded-xl text-left mode-btn' + (idx === 0 ? ' active-pill' : '');
+      b.innerHTML = `<div class="font-bold text-xs">${m.title}</div><div class="text-[10px] opacity-80">${m.sub}</div>`;
+      b.addEventListener('click', () => {
+        state.mode = idx;
+        if (typeof m.val === 'number') { state.param = m.val; sl.value = m.val; }
+        document.querySelectorAll('.mode-btn').forEach((x, i) => x.classList.toggle('active-pill', i === idx));
+        syncUI();
+      });
+      modeBox.appendChild(b);
+    });
+
+    // Build Quiz
+    document.getElementById('quizQ').textContent = '📝 课堂先猜：' + CONFIG.quiz.q;
+    const qBox = document.getElementById('quizOpts');
+    CONFIG.quiz.options.forEach((opt, idx) => {
+      const b = document.createElement('button');
+      b.className = 'sketch-btn px-2.5 py-1 rounded-lg text-xs quiz-opt';
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.quiz-opt').forEach(x => x.classList.toggle('active-pill', x === b));
+        const fb = document.getElementById('quizFeedback');
+        if (idx === CONFIG.quiz.answer) {
+          fb.innerHTML = `<b class="text-[#2D5A27]">✓ 猜对了！</b>${CONFIG.quiz.explain}`;
+        } else {
+          fb.innerHTML = `<b class="text-[#B83B28]">✗ 再看 3D 演示：</b>${CONFIG.quiz.explain}`;
+        }
+      });
+      qBox.appendChild(b);
+    });
+
+    function syncUI() {
+      const st = CONFIG.steps[state.step];
+      const metrics = computeMetrics(state);
+
+      document.getElementById('stageBadge').textContent = `STEP 0${state.step + 1}`;
+      document.getElementById('stageTitle').textContent = st.stageTitle;
+      document.getElementById('stageTelemetry').textContent = metrics.telemetry;
+
+      document.getElementById('cardTitle').textContent = st.cardTitle;
+      document.getElementById('cardTag').textContent = st.tag;
+      document.getElementById('cardIntro').textContent = st.intro;
+      document.getElementById('cardBullets').innerHTML = st.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('cardTip').textContent = st.tip;
+
+      document.getElementById('sliderVal').textContent = metrics.sliderText;
+      document.getElementById('ledgerBadge').textContent = metrics.ledgerBadge;
+
+      document.getElementById('kpiGrid').innerHTML = metrics.kpis.map(k => `
+        <div class="p-2 rounded-xl border" style="background:${k.bg};border-color:${k.bd};">
+          <div class="text-[11px] text-[#6B4E3B]">${k.label}</div>
+          <div class="mono text-base font-bold" style="color:${k.col};">${k.val}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('formulaBox').innerHTML = metrics.formulas.map(f => `<div>${f}</div>`).join('');
+
+      document.getElementById('ledgerGrid').innerHTML = metrics.cards.map(c => {
+        const hi = c.status === 'win';
+        const no = c.status === 'no';
+        const cls = hi ? 'bg-[#EEF6EC] border-[#537A4B]' : (no ? 'bg-[#FDF2EF] border-[#D99B8C]' : 'bg-[#FAF6EC] border-[#DFD2BE]');
+        const tcls = hi ? 'bg-[#537A4B] text-[#FFFDF8]' : (no ? 'bg-[#FCE3DC] text-[#A23824]' : 'bg-[#EFE5D3] text-[#6B4E3B]');
+        return `<div class="p-2.5 rounded-xl border ${cls}">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="font-bold text-[#3B281B]">${c.title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${tcls}">${c.tag}</span>
+          </div>
+          <div class="mono text-sm font-bold text-[#355A68] mb-1">${c.val}</div>
+          <div class="text-[11px] text-[#5B4231] leading-snug">${c.desc}</div>
+        </div>`;
+      }).join('');
+
+      document.querySelectorAll('.step-tab').forEach((btn, idx) => {
+        const active = idx === state.step;
+        btn.classList.toggle('active', active);
+        const dot = btn.querySelector('span');
+        dot.style.background = active ? 'var(--accent)' : '#E8DAC5';
+        dot.style.color = active ? '#FFFDF8' : '#6B4E3B';
+      });
+    }
+
+    function setStep(idx) {
+      state.step = Math.max(0, Math.min(CONFIG.steps.length - 1, idx));
+      state.stepTime = 0;
+      syncUI();
+    }
+
+    document.getElementById('btnPrev').addEventListener('click', () => setStep(state.step - 1));
+    document.getElementById('btnNext').addEventListener('click', () => setStep(state.step + 1));
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? '⏸ 暂停演示' : '▶ 继续演示';
+    });
+    document.getElementById('btnAutoPlay').addEventListener('click', (e) => {
+      state.autoContinue = !state.autoContinue;
+      e.currentTarget.textContent = `自动连播：${state.autoContinue ? '开' : '关'}`;
+      e.currentTarget.classList.toggle('active-pill', state.autoContinue);
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      state.playing = true;
+      document.getElementById('btnPlayPause').textContent = '⏸ 暂停演示';
+      setStep(0);
+    });
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b === btn));
+        const v = btn.dataset.view;
+        if (v === 'top') { state.targetYaw = 0; state.targetPitch = 1.48; }
+        else if (v === 'side') { state.targetYaw = -0.18; state.targetPitch = 0.24; }
+        else { state.targetYaw = -0.62; state.targetPitch = 0.58; }
+      });
+    });
+
+    document.getElementById('btnResetCam').addEventListener('click', () => {
+      state.targetYaw = -0.62; state.targetPitch = 0.58; engine.zoom = 1.02;
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active-pill', b.dataset.view === 'iso'));
+    });
+
+    document.getElementById('progressTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+      const idx = Math.floor(ratio * CONFIG.steps.length);
+      state.step = idx;
+      state.stepTime = (ratio * CONFIG.steps.length - idx) * 5.5;
+      syncUI();
+    });
+
+    let dragging = false, lx = 0, ly = 0;
+    const wrap = document.getElementById('canvasWrap');
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      state.targetYaw += dx * 0.008;
+      state.targetPitch = Math.max(0.16, Math.min(1.50, state.targetPitch + dy * 0.007));
+    });
+    wrap.addEventListener('pointerup', () => dragging = false);
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      engine.zoom = Math.max(0.68, Math.min(1.55, engine.zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (state.playing) {
+        state.stepTime += dt;
+        if (state.stepTime >= 5.5) {
+          if (state.autoContinue && state.step < CONFIG.steps.length - 1) setStep(state.step + 1);
+          else state.stepTime = 5.5;
+        }
+      }
+      const overall = (state.step + Math.min(1, state.stepTime / 5.5)) / CONFIG.steps.length;
+      document.getElementById('progressFill').style.width = `${(overall * 100).toFixed(1)}%`;
+
+      engine.resize();
+      engine.clear();
+      engine.yaw += (state.targetYaw - engine.yaw) * 0.08;
+      engine.pitch += (state.targetPitch - engine.pitch) * 0.08;
+      renderScene(engine, state, now);
+      engine.flush();
+      requestAnimationFrame(tick);
+    }
+
+    syncUI();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
